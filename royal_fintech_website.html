@@ -9457,38 +9457,67 @@ document.addEventListener('DOMContentLoaded', function() {
     return true;
   };
 
+  // Supabase Auth is the single source of truth for admin login.
+  // This later request-flow script must not replace the earlier legacy API login.
   window.performLogin = async function () {
+    if(typeof clearLoginMsgs==='function') clearLoginMsgs();
+    if(typeof canLogin==='function'&&!canLogin()) return;
+    var emailEl=document.getElementById('adminEmail');
+    var passEl=document.getElementById('adminPass');
+    var button=document.getElementById('loginBtn');
+    var email=emailEl?emailEl.value.trim().toLowerCase():'';
+    var password=passEl?passEl.value:'';
+    if(!email||!validEmail(email)){showFgErr('adminEmail','emailErr','Enter a valid email address.');return;}
+    if(!password){showFgErr('adminPass','passErr','Password is required.');return;}
+    if(!window.supabase||typeof window.supabase.createClient!=='function'){
+      showLoginErr('Supabase authentication could not load. Check your connection and refresh the page.');
+      return;
+    }
+    if(button){button.disabled=true;button.textContent='Verifying with Supabase…';}
     try{
-      if(typeof clearLoginMsgs==='function')clearLoginMsgs();
-      if(typeof canLogin==='function'&&!canLogin())return;
-      var emailEl=document.getElementById('adminEmail'),passEl=document.getElementById('adminPass'),button=document.getElementById('loginBtn');
-      var email=emailEl?emailEl.value.trim():'',password=passEl?passEl.value:'';
-      if(!email||!validEmail(email)){showFgErr('adminEmail','emailErr','Enter a valid email address.');return;}
-      if(!password){showFgErr('adminPass','passErr','Password is required.');return;}
-      var config=window.RFT_CONFIG||{},base=secureApiBase(config);
-      if(!base){showLoginErr('Admin sign-in is not configured. Add the secure API base URL and admin login endpoint before enabling admin access.');return;}
-      if(button){button.disabled=true;button.textContent='Verifying securely…';}
-      var response=await fetch(base+(config.adminAuthPath||'/api/admin/login'),{
-        method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-        body:JSON.stringify({email:email,password:password})
-      });
-      var result=await response.json().catch(function(){return {};});
-      if(!result||typeof result!=='object'||Array.isArray(result))result={};
-      var token=typeof result.access_token==='string'?result.access_token:(typeof result.accessToken==='string'?result.accessToken:(typeof result.token==='string'?result.token:''));
-      if(!response.ok||result.authenticated===false||result.success===false||result.error||!token){
+      var authClient=window.__rftSupabaseAuthClient;
+      if(!authClient){
+        authClient=window.supabase.createClient(
+          'https://lqpfyanfbyafnfmexmuu.supabase.co',
+          'sb_publishable_H06Z3HcJ1A2NYmHDMn7qZQ_5JH_-9mT',
+          {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
+        );
+        window.__rftSupabaseAuthClient=authClient;
+      }
+      var authResult=await authClient.auth.signInWithPassword({email:email,password:password});
+      if(authResult.error||!authResult.data||!authResult.data.user||!authResult.data.session){
         if(typeof badLogin==='function')badLogin();
         if(passEl)passEl.value='';
-        throw new Error(result.message||'The server did not authorize this login or did not issue a session token.');
+        throw new Error('Sign-in failed. Check your email and password, then try again.');
       }
-      sessionStorage.setItem('rft_admin_access_token',token);
-      saveSession(email);if(typeof resetTries==='function')resetTries();
-      showLoginOk('Authenticated securely. Loading requests…');
+      var user=authResult.data.user;
+      var metadata=user.app_metadata||{};
+      var roles=Array.isArray(metadata.roles)?metadata.roles:[];
+      if(metadata.role!=='admin'&&roles.indexOf('admin')===-1){
+        await authClient.auth.signOut();
+        if(typeof badLogin==='function')badLogin();
+        if(passEl)passEl.value='';
+        throw new Error('This account is not authorized for the Royal FinTech admin portal.');
+      }
+      try{
+        sessionStorage.setItem('rft_admin_access_token',authResult.data.session.access_token);
+        if(typeof saveSession==='function')saveSession(user.email||email);
+      }catch(storageError){
+        await authClient.auth.signOut();
+        throw new Error('This browser could not establish a secure administrator session. Enable session storage and try again.');
+      }
+      if(typeof resetTries==='function')resetTries();
+      showLoginOk('Administrator verified by Supabase. Opening dashboard…');
       showPage('adminDash');
-      try{await window.loadServerApplications();}catch(loadError){showToast('Signed in, but application refresh failed: '+loadError.message,'error');}
-      if(button){button.disabled=false;button.textContent='🔐 Sign In to Dashboard';}
+      if(typeof window.refreshSupabaseRequests==='function'){
+        try{await window.refreshSupabaseRequests();}
+        catch(loadError){if(typeof showToast==='function')showToast('Signed in, but central requests could not be refreshed: '+loadError.message,'error');}
+      }
     }catch(error){
-      showLoginErr(error&&error.message?error.message:'Unable to sign in. Please try again.');
-      var button=document.getElementById('loginBtn');if(button){button.disabled=false;button.textContent='🔐 Sign In to Dashboard';}
+      console.error('[Royal FinTech] Supabase admin sign-in failed:',error);
+      showLoginErr(error&&error.message?error.message:'Secure sign-in is temporarily unavailable.');
+    }finally{
+      if(button){button.disabled=false;button.textContent='🔐 Sign In to Dashboard';}
     }
   };
   window.handleLoginClick=function(event){if(event){event.preventDefault();event.stopPropagation();}window.performLogin();};
