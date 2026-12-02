@@ -9,8 +9,8 @@
     publishableKey: "sb_publishable_H06Z3HcJ1A2NYmHDMn7qZQ_5JH_-9mT",
     requestFunction: "app-requests",
     pushFunction: "admin-push",
-    serviceWorkerPath: "/Royal-FinTech-Website/royal-fintech-push-sw.js",
-    serviceWorkerScope: "/Royal-FinTech-Website/"
+    serviceWorkerPath: (window.location.hostname === "royalfintech.github.io" ? "/Royal-FinTech-Website/" : "/") + "royal-fintech-push-sw.js",
+    serviceWorkerScope: window.location.hostname === "royalfintech.github.io" ? "/Royal-FinTech-Website/" : "/"
   });
   const endpoint = (name, query) => CONFIG.url + "/functions/v1/" + name + (query ? "?" + query : "");
   function headers(accessToken) {
