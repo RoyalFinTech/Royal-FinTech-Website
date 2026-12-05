@@ -116,6 +116,36 @@
       method: "POST", headers: headers(accessToken), body: JSON.stringify(payload)
     }));
   }
+
+  async function mediaList(accessToken) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_list"), { headers: headers(accessToken) }));
+  }
+  async function mediaUploadUrl({ accessToken, file_name, mime_type, file_size } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_upload_url"), {
+      method: "POST", headers: headers(accessToken), body: JSON.stringify({ file_name, mime_type, file_size })
+    }));
+  }
+  async function mediaRegister({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_register"), {
+      method: "POST", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
+  async function mediaUpdate({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_update"), {
+      method: "PATCH", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
+  async function mediaDelete({ accessToken, id } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_delete"), {
+      method: "POST", headers: headers(accessToken), body: JSON.stringify({ id })
+    }));
+  }
+
   async function notifications(accessToken) {
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=notifications"), { headers: headers(accessToken) }));
@@ -153,7 +183,7 @@
     }));
   }
   window.RFAppRequests = Object.freeze({
-    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, projects, createProject, updateProject, createMilestone, updateMilestone, revenue, createInvoice, recordInvoicePayment, notifications, update, markNotificationRead, enablePush,
+    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, projects, createProject, updateProject, createMilestone, updateMilestone, revenue, createInvoice, recordInvoicePayment, mediaList, mediaUploadUrl, mediaRegister, mediaUpdate, mediaDelete, notifications, update, markNotificationRead, enablePush,
     config: Object.freeze({ projectUrl: CONFIG.url, requestFunction: CONFIG.requestFunction })
   });
 })(window);
