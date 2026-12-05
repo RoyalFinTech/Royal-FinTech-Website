@@ -9708,6 +9708,70 @@ document.addEventListener('DOMContentLoaded', function() {
       await render();
     }catch(error){console.error('[Royal FinTech] CRM load failed:',error);host.textContent='CRM could not load from Supabase. '+(error.message||'Please retry.');throw error;}
   };
+  window.refreshSupabaseMedia=async function(){
+    var host=document.getElementById('rftSupabaseMediaLibrary');
+    var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    if(!host)return;
+    if(!token||!window.RFAppRequests){host.textContent='Sign in with an authorized administrator account to load the private media library.';return;}
+    host.textContent='Loading private media from Supabase…';
+    try{
+      var result=await window.RFAppRequests.mediaList(token);
+      var assets=Array.isArray(result.data)?result.data:[];
+      host.replaceChildren();
+      var bar=document.createElement('div');bar.style.cssText='display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px';
+      var count=document.createElement('span');count.style.cssText='font-size:.82rem;color:var(--muted)';count.textContent=assets.length+' file(s) · private storage · signed previews expire after 15 minutes';
+      var filter=document.createElement('select');filter.className='adm-search';filter.setAttribute('aria-label','Filter media category');
+      [['all','All categories'],['brand','Brand'],['website','Website'],['product','Product'],['marketing','Marketing'],['document','Document'],['general','General']].forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=x[1];filter.appendChild(o);});
+      bar.append(count,filter);host.appendChild(bar);
+      var grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px';host.appendChild(grid);
+      function draw(){
+        grid.replaceChildren();
+        var visible=assets.filter(function(a){return filter.value==='all'||a.category===filter.value;});
+        if(!visible.length){var empty=document.createElement('div');empty.className='req-section-card';empty.style.cssText='padding:24px;grid-column:1/-1';empty.textContent=assets.length?'No files in this category.':'No media uploaded yet. Upload brand assets, website images, product visuals or documents to build the shared library.';grid.appendChild(empty);return;}
+        visible.forEach(function(asset){
+          var card=document.createElement('article');card.className='req-section-card';card.style.cssText='padding:12px;min-width:0';
+          var preview=document.createElement('div');preview.style.cssText='height:150px;border-radius:9px;background:var(--bg2);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px';
+          if(asset.mime_type&&asset.mime_type.indexOf('image/')===0&&asset.signed_url){var img=document.createElement('img');img.src=asset.signed_url;img.alt=asset.alt_text||asset.file_name;img.loading='lazy';img.style.cssText='width:100%;height:100%;object-fit:contain';preview.appendChild(img);}
+          else{var icon=document.createElement('span');icon.style.fontSize='2.8rem';icon.textContent='📄';preview.appendChild(icon);}
+          var name=document.createElement('div');name.style.cssText='font-weight:650;overflow-wrap:anywhere';name.textContent=asset.file_name;
+          var meta=document.createElement('div');meta.style.cssText='font-size:.76rem;color:var(--muted);margin:5px 0 10px';meta.textContent=(asset.category||'general')+' · '+(Number(asset.file_size||0)/1024).toFixed(1)+' KB · '+new Date(asset.created_at).toLocaleDateString();
+          var alt=document.createElement('input');alt.className='adm-search';alt.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';alt.value=asset.alt_text||'';alt.maxLength=500;alt.placeholder='Alternative text / description';alt.setAttribute('aria-label','Alternative text for '+asset.file_name);
+          var category=document.createElement('select');category.className='adm-search';category.style.cssText='width:100%;box-sizing:border-box;margin-bottom:8px';
+          ['general','brand','website','product','marketing','document'].forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v.charAt(0).toUpperCase()+v.slice(1);category.appendChild(o);});category.value=asset.category||'general';
+          var actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
+          var save=document.createElement('button');save.type='button';save.className='btn btn-primary btn-sm';save.textContent='Save details';
+          save.addEventListener('click',async function(){save.disabled=true;try{await window.RFAppRequests.mediaUpdate({accessToken:token,id:asset.id,alt_text:alt.value,category:category.value});asset.alt_text=alt.value;asset.category=category.value;if(typeof showToast==='function')showToast('Media details saved.','success');meta.textContent=asset.category+' · '+(Number(asset.file_size||0)/1024).toFixed(1)+' KB';}catch(error){if(typeof showToast==='function')showToast(error.message||'Could not update media details.','error');}finally{save.disabled=false;}});
+          var del=document.createElement('button');del.type='button';del.className='btn btn-outline btn-sm';del.textContent='Delete';del.addEventListener('click',async function(){if(!window.confirm('Permanently delete '+asset.file_name+' from the shared media library?'))return;del.disabled=true;try{await window.RFAppRequests.mediaDelete({accessToken:token,id:asset.id});assets=assets.filter(function(x){return x.id!==asset.id;});draw();if(typeof showToast==='function')showToast('Media file deleted.','success');}catch(error){if(typeof showToast==='function')showToast(error.message||'Could not delete media file.','error');del.disabled=false;}});
+          if(asset.signed_url){var open=document.createElement('a');open.href=asset.signed_url;open.target='_blank';open.rel='noopener noreferrer';open.className='btn btn-outline btn-sm';open.textContent='Open';actions.appendChild(open);}
+          actions.append(save,del);card.append(preview,name,meta,alt,category,actions);grid.appendChild(card);
+        });
+      }
+      filter.addEventListener('change',draw);draw();
+    }catch(error){console.error('[Royal FinTech] Media library load failed:',error);host.textContent='Private media could not be loaded from Supabase. '+(error.message||'Please retry.');throw error;}
+  };
+  window.uploadSupabaseMedia=async function(input){
+    var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    var status=document.getElementById('rftMediaUploadStatus');
+    if(!input||!input.files||!input.files.length)return;
+    if(!token||!window.RFAppRequests){if(status)status.textContent='Sign in with an authorized administrator account before uploading.';return;}
+    var files=Array.from(input.files);input.value='';
+    var allowed=['image/jpeg','image/png','image/webp','image/gif','image/svg+xml','application/pdf'];
+    var completed=0,failed=0;
+    for(var i=0;i<files.length;i++){
+      var file=files[i];
+      try{
+        if(!allowed.includes(file.type)||file.size<1||file.size>20971520)throw new Error(file.name+': unsupported type or file exceeds 20 MB.');
+        if(status)status.textContent='Uploading '+(i+1)+' of '+files.length+': '+file.name;
+        var signed=await window.RFAppRequests.mediaUploadUrl({accessToken:token,file_name:file.name,mime_type:file.type,file_size:file.size});
+        await window.RFAppRequests.uploadMediaObject({accessToken:token,path:signed.path,token:signed.token,file:file});
+        await window.RFAppRequests.mediaRegister({accessToken:token,object_path:signed.path,file_name:file.name,mime_type:file.type,file_size:file.size,category:'general',alt_text:''});
+        completed++;
+      }catch(error){failed++;console.error('[Royal FinTech] Media upload failed:',file.name,error);if(status)status.textContent='Upload issue: '+file.name+' — '+(error.message||'Upload failed.');}
+    }
+    if(status)status.textContent='Upload complete: '+completed+' saved'+(failed?', '+failed+' failed':'')+'.';
+    if(typeof showToast==='function')showToast(completed+' media file(s) uploaded'+(failed?' · '+failed+' failed':''),failed?'error':'success');
+    await window.refreshSupabaseMedia();
+  };
   window.refreshSupabaseNotifications=async function(){
     var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
     if(!token||!window.RFAppRequests)return;
