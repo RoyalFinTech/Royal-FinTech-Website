@@ -69,5 +69,43 @@ window.rftCmsSaveCompany=async function(){
  try{if(!token())throw new Error("Administrator sign-in is required.");var value=JSON.parse(val("rftCmsCompanyJson")||"{}");if(!value||Array.isArray(value)||typeof value!=="object")throw new Error("Company profile must be a JSON object.");var result=await window.RFCMS.saveSetting({setting_key:"company.profile",setting_value:value,is_public:!!byId("rftCmsCompanyPublic").checked,description:"Official Royal FinTech company profile and public contact links"},token());status(result.message+" · company.profile");if(window.RFT_PUBLIC_CMS)await window.RFT_PUBLIC_CMS.refresh();}
  catch(error){status(error.message||"Could not save company profile.",true);}
 };
+var selectedCampaignId=null;
+function campaignStatus(message,isError){var n=byId("rftCampaignStatus");if(n){n.textContent=message;n.style.color=isError?"#d97757":"var(--muted)";}}
+function campaignDate(value){if(!value)return "";var d=new Date(value);if(isNaN(d.getTime()))return "";var local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
+window.rftMarketingCampaignNew=function(){selectedCampaignId=null;set("rftCampaignKey","");set("rftCampaignTitle","");set("rftCampaignMessage","");set("rftCampaignStart","");set("rftCampaignEnd","");campaignStatus("New campaign draft.");};
+window.rftMarketingCampaignRefresh=async function(){
+ if(!window.RFCMS||!token()){campaignStatus("Sign in with an authorized administrator account.",true);return;}
+ campaignStatus("Loading shared campaigns…");
+ try{
+  var result=await window.RFCMS.list({type:"announcement",page:0,pageSize:100},token()),host=byId("rftCampaignList");if(!host)return;host.replaceChildren();
+  (result.data||[]).forEach(function(item){
+   var row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--gborder);border-radius:10px";
+   var info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("div"),actions=document.createElement("div");
+   actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";title.textContent=item.title||item.content_key;
+   var c=item.content||{};meta.textContent=item.content_key+" · "+item.status+" · "+(c.placement||"ticker")+" · v"+item.version;meta.style.cssText="font-size:.8rem;color:var(--muted);margin-top:3px";info.append(title,meta);
+   actions.appendChild(button("Edit",function(){selectedCampaignId=item.id;set("rftCampaignKey",item.content_key);set("rftCampaignTitle",item.title);set("rftCampaignMessage",c.message||c.text||"");set("rftCampaignStart",campaignDate(c.start_at));set("rftCampaignEnd",campaignDate(c.end_at));campaignStatus("Editing "+item.content_key+" · "+item.status);}));
+   if(item.status!=="published")actions.appendChild(button("Publish",function(){if(window.confirm("Publish this campaign? It will appear publicly only during its active window."))window.RFCMS.publish(item.id,token()).then(function(r){campaignStatus(r.message);window.rftMarketingCampaignRefresh();}).catch(function(e){campaignStatus(e.message,true);});}));
+   if(item.status==="published")actions.appendChild(button("Unpublish",function(){if(window.confirm("Unpublish this campaign?"))window.RFCMS.unpublish(item.id,token()).then(function(r){campaignStatus(r.message);window.rftMarketingCampaignRefresh();}).catch(function(e){campaignStatus(e.message,true);});}));
+   if(item.status!=="archived")actions.appendChild(button("Archive",function(){if(window.confirm("Archive this campaign?"))window.RFCMS.archive(item.id,token()).then(function(r){campaignStatus(r.message);window.rftMarketingCampaignRefresh();}).catch(function(e){campaignStatus(e.message,true);});}));
+   row.append(info,actions);host.append(row);
+  });
+  if(!(result.data||[]).length){var empty=document.createElement("p");empty.textContent="No campaigns yet. Create your first campaign draft.";empty.style.color="var(--muted)";host.append(empty);}
+  campaignStatus("Connected · "+(result.count||0)+" campaign(s) loaded from Supabase.");
+ }catch(error){campaignStatus(error.message||"Could not load campaigns.",true);}
+};
+window.rftMarketingCampaignSave=async function(){
+ try{
+  if(!token())throw new Error("Administrator sign-in is required.");
+  var key=val("rftCampaignKey").trim().toLowerCase(),title=val("rftCampaignTitle").trim(),message=val("rftCampaignMessage").trim();
+  if(!/^campaign\.[a-z0-9][a-z0-9._-]{1,100}$/.test(key))throw new Error("Use a unique key such as campaign.year-end.");
+  if(!title||!message)throw new Error("Campaign title and public message are required.");
+  var start=val("rftCampaignStart")?new Date(val("rftCampaignStart")).toISOString():null;
+  var end=val("rftCampaignEnd")?new Date(val("rftCampaignEnd")).toISOString():null;
+  if(start&&end&&new Date(end)<=new Date(start))throw new Error("Campaign end must be later than its start.");
+  var result=await window.RFCMS.save({content_key:key,content_type:"announcement",locale:"en",title:title,content:{message:message,placement:"ticker",start_at:start,end_at:end}},token());
+  selectedCampaignId=result.data.id;campaignStatus("Campaign draft saved to Supabase · "+key+" · v"+result.data.version);
+  await window.rftMarketingCampaignRefresh();
+ }catch(error){campaignStatus(error.message||"Could not save campaign.",true);}
+};
 document.addEventListener("click",function(event){var target=event.target;if(target&&target.closest&&target.closest("#adminNavWebsite"))setTimeout(function(){window.rftCmsRefresh();},100);});
 })(window,document);
