@@ -4553,11 +4553,8 @@ function updateOverviewWidgets(stats) {
       <!-- PROJECTS / KANBAN -->
       <div class="dash-panel" id="panel-projects">
         <div class="panel-title">📁 Project Pipeline</div>
-        <div class="req-section-card" style="padding:22px">
-          <h3 style="margin:0 0 8px">Project tracking is not yet backed by a project table</h3>
-          <p style="color:var(--gray);line-height:1.6;margin:0 0 14px">The live backend currently stores customer submissions in the app_requests table. It does not yet contain separate project milestones, delivery progress, assigned teams or completion records. Sample Kanban cards have been removed rather than showing invented projects.</p>
-          <button class="btn btn-primary btn-sm" type="button" onclick="showPanel('applications')">Open live project requests</button>
-        </div>
+        <p style="color:var(--gray);line-height:1.5;margin:0 0 14px">Live project records and milestones stored in Supabase. Projects created from customer requests retain their source request reference.</p>
+        <div id="rftProjectsBackend"><div class="req-section-card" style="padding:20px">Loading projects from Supabase…</div></div>
       </div>
 
       <!-- MESSAGES -->
@@ -5431,6 +5428,7 @@ function showPanel(id) {
   if (id === 'applications' || id === 'formSubmissions') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else renderApplications(); }, 100);
   if (id === 'clients') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else renderClientTable(); }, 100);
   if (id === 'crm') setTimeout(function() { if(window.refreshSupabaseCRM)window.refreshSupabaseCRM(); }, 100);
+  if (id === 'projects') setTimeout(function() { if(window.refreshSupabaseProjects)window.refreshSupabaseProjects(); }, 100);
   if (id === 'analytics') setTimeout(function() { if(window.refreshSupabaseAnalytics)window.refreshSupabaseAnalytics(); }, 100);
   if (id === 'media') setTimeout(function() { try { renderMediaLibrary(); } catch(e) {} }, 100);
   if (id === 'system') setTimeout(function() { try { renderAuditLog(); } catch(e) {} }, 200);
@@ -9423,6 +9421,105 @@ document.addEventListener('DOMContentLoaded', function() {
       if(typeof showToast==='function')showToast('Live dashboard data could not be loaded. Statistics are not being replaced with sample values.','error');
       throw error;
     }
+  };
+
+  window.refreshSupabaseProjects=async function(){
+    var host=document.getElementById('rftProjectsBackend');
+    var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    if(!host)return;
+    if(!token||!window.RFAppRequests||typeof window.RFAppRequests.projects!=='function'){host.textContent='Sign in to load live projects.';return;}
+    host.innerHTML='<div class="req-section-card" style="padding:20px">Loading live projects from Supabase…</div>';
+    try{
+      var state={q:'',status:'all'};
+      async function render(){
+        var result=await window.RFAppRequests.projects({accessToken:token,q:state.q,status:state.status,page:0,pageSize:100});
+        host.replaceChildren();
+        var toolbar=document.createElement('div');toolbar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px';
+        var search=document.createElement('input');search.type='search';search.placeholder='Search project or client';search.value=state.q;search.className='adm-search';search.style.cssText='flex:1;min-width:180px';
+        var filter=document.createElement('select');filter.className='adm-search';
+        [['all','All statuses'],['planning','Planning'],['in_progress','In progress'],['on_hold','On hold'],['review','Review'],['completed','Completed'],['cancelled','Cancelled']].forEach(function(v){var o=document.createElement('option');o.value=v[0];o.textContent=v[1];filter.appendChild(o);});
+        filter.value=state.status;
+        var refresh=document.createElement('button');refresh.type='button';refresh.className='btn btn-outline btn-sm';refresh.textContent='↻ Refresh';
+        var add=document.createElement('button');add.type='button';add.className='btn btn-primary btn-sm';add.textContent='+ New project';
+        toolbar.append(search,filter,refresh,add);host.appendChild(toolbar);
+        var count=document.createElement('p');count.style.cssText='font-size:.8rem;color:var(--muted);margin:0 0 12px';count.textContent=Number(result.count||0).toLocaleString()+' verified project(s) · Source: Supabase';host.appendChild(count);
+        var createBox=null;
+        function field(labelText,type,placeholder,value){
+          var wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:5px;font-size:.8rem;color:var(--gray)';
+          var label=document.createElement('span');label.textContent=labelText;
+          var input=document.createElement('input');input.type=type;input.placeholder=placeholder||'';input.value=value||'';input.className='adm-search';input.style.width='100%';wrap.append(label,input);return {wrap:wrap,input:input};
+        }
+        function showCreate(){
+          if(createBox){createBox.remove();createBox=null;add.textContent='+ New project';return;}
+          createBox=document.createElement('form');createBox.className='req-section-card';createBox.style.cssText='padding:16px;margin-bottom:14px;display:grid;gap:10px';
+          var heading=document.createElement('h3');heading.textContent='Create a project';heading.style.margin='0';
+          var title=field('Project title','text','e.g. Customer mobile application');
+          var clientName=field('Client name','text','Client or organization');
+          var email=field('Client email','email','name@example.com');
+          var budget=field('Budget amount','number','0');budget.input.min='0';budget.input.step='0.01';
+          var currency=field('Currency (3 letters)','text','USD','USD');currency.input.maxLength=3;
+          var due=field('Target delivery date','date','');
+          var desc=document.createElement('textarea');desc.rows=3;desc.placeholder='Scope, deliverables and project notes';desc.className='adm-search';desc.style.width='100%';
+          var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+          var save=document.createElement('button');save.type='submit';save.className='btn btn-primary btn-sm';save.textContent='Save project';
+          var cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline btn-sm';cancel.textContent='Cancel';cancel.addEventListener('click',showCreate);
+          actions.append(save,cancel);
+          createBox.append(heading,title.wrap,clientName.wrap,email.wrap,budget.wrap,currency.wrap,due.wrap,desc,actions);
+          createBox.addEventListener('submit',async function(event){
+            event.preventDefault();if(title.input.value.trim().length<2){title.input.focus();return;}
+            save.disabled=true;save.textContent='Saving…';
+            try{await window.RFAppRequests.createProject({accessToken:token,title:title.input.value.trim(),client_name:clientName.input.value.trim(),client_email:email.input.value.trim(),budget_amount:budget.input.value===''?null:Number(budget.input.value),budget_currency:currency.input.value.trim().toUpperCase()||'USD',due_date:due.input.value||null,description:desc.value});if(typeof showToast==='function')showToast('Project saved to Supabase.','success');await render();}
+            catch(error){if(typeof showToast==='function')showToast(error.message||'Project could not be saved.','error');save.disabled=false;save.textContent='Save project';}
+          });
+          host.insertBefore(createBox,count);add.textContent='Close form';
+        }
+        add.addEventListener('click',showCreate);
+        search.addEventListener('keydown',function(e){if(e.key==='Enter'){state.q=search.value.trim();render();}});
+        search.addEventListener('change',function(){state.q=search.value.trim();render();});
+        filter.addEventListener('change',function(){state.status=filter.value;render();});
+        refresh.addEventListener('click',render);
+        var list=document.createElement('div');list.style.cssText='display:grid;gap:12px';
+        if(!result.data||!result.data.length){var empty=document.createElement('div');empty.className='req-section-card';empty.style.padding='22px';empty.textContent='No project records yet. Create a project here or approve a customer request and create its project record.';list.appendChild(empty);}
+        (result.data||[]).forEach(function(project){
+          var card=document.createElement('article');card.className='req-section-card';card.style.padding='16px';
+          var head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap';
+          var titleWrap=document.createElement('div');var titleEl=document.createElement('h3');titleEl.textContent=project.title;titleEl.style.cssText='margin:0 0 5px;font-size:1rem';
+          var meta=document.createElement('p');meta.style.cssText='margin:0;color:var(--muted);font-size:.8rem';meta.textContent='RFP-'+String(project.project_number).padStart(5,'0')+' · '+(project.client_name||'Client not specified')+(project.client_email?' · '+project.client_email:'');
+          titleWrap.append(titleEl,meta);
+          var status=document.createElement('select');status.className='adm-search';[['planning','Planning'],['in_progress','In progress'],['on_hold','On hold'],['review','Review'],['completed','Completed'],['cancelled','Cancelled']].forEach(function(v){var o=document.createElement('option');o.value=v[0];o.textContent=v[1];status.appendChild(o);});status.value=project.status;
+          status.addEventListener('change',async function(){status.disabled=true;try{await window.RFAppRequests.updateProject({accessToken:token,id:project.id,status:status.value});if(typeof showToast==='function')showToast('Project status updated.','success');await render();}catch(error){status.value=project.status;if(typeof showToast==='function')showToast(error.message||'Update failed.','error');status.disabled=false;}});
+          head.append(titleWrap,status);card.appendChild(head);
+          var info=document.createElement('p');info.style.cssText='font-size:.82rem;color:var(--gray);line-height:1.5;margin:12px 0';info.textContent=[project.description,project.budget_amount!==null?'Budget: '+Number(project.budget_amount).toLocaleString()+' '+project.budget_currency:null,project.due_date?'Due: '+project.due_date:null,'Priority: '+project.priority].filter(Boolean).join(' · ');card.appendChild(info);
+          var progressWrap=document.createElement('div');progressWrap.style.cssText='display:flex;align-items:center;gap:10px;margin:10px 0';
+          var progress=document.createElement('input');progress.type='range';progress.min='0';progress.max='100';progress.value=String(project.progress||0);progress.style.flex='1';
+          var pct=document.createElement('span');pct.style.cssText='font-size:.8rem;min-width:38px';pct.textContent=progress.value+'%';
+          var saveProgress=document.createElement('button');saveProgress.type='button';saveProgress.className='btn btn-outline btn-sm';saveProgress.textContent='Save progress';
+          progress.addEventListener('input',function(){pct.textContent=progress.value+'%';});
+          saveProgress.addEventListener('click',async function(){saveProgress.disabled=true;try{await window.RFAppRequests.updateProject({accessToken:token,id:project.id,progress:Number(progress.value)});if(typeof showToast==='function')showToast('Project progress saved.','success');await render();}catch(error){if(typeof showToast==='function')showToast(error.message||'Progress update failed.','error');saveProgress.disabled=false;}});
+          progressWrap.append(progress,pct,saveProgress);card.appendChild(progressWrap);
+          var milestoneHeading=document.createElement('h4');milestoneHeading.textContent='Milestones ('+(project.milestones||[]).length+')';milestoneHeading.style.cssText='font-size:.88rem;margin:14px 0 8px';card.appendChild(milestoneHeading);
+          (project.milestones||[]).forEach(function(milestone){
+            var line=document.createElement('div');line.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid var(--gborder);flex-wrap:wrap';
+            var name=document.createElement('span');name.style.fontSize='.82rem';name.textContent=milestone.title+(milestone.due_date?' · '+milestone.due_date:'');
+            var mStatus=document.createElement('select');mStatus.className='adm-search';[['pending','Pending'],['in_progress','In progress'],['completed','Completed'],['blocked','Blocked']].forEach(function(v){var o=document.createElement('option');o.value=v[0];o.textContent=v[1];mStatus.appendChild(o);});mStatus.value=milestone.status;
+            mStatus.addEventListener('change',async function(){mStatus.disabled=true;try{await window.RFAppRequests.updateMilestone({accessToken:token,id:milestone.id,status:mStatus.value});await render();}catch(error){if(typeof showToast==='function')showToast(error.message||'Milestone update failed.','error');mStatus.disabled=false;}});
+            line.append(name,mStatus);card.appendChild(line);
+          });
+          var addMilestone=document.createElement('button');addMilestone.type='button';addMilestone.className='btn btn-outline btn-sm';addMilestone.style.marginTop='10px';addMilestone.textContent='+ Add milestone';
+          addMilestone.addEventListener('click',function(){
+            var form=document.createElement('form');form.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+            var input=document.createElement('input');input.className='adm-search';input.placeholder='Milestone title';input.required=true;input.style.flex='1';
+            var date=document.createElement('input');date.type='date';date.className='adm-search';
+            var save=document.createElement('button');save.type='submit';save.className='btn btn-primary btn-sm';save.textContent='Add';
+            form.append(input,date,save);card.insertBefore(form,addMilestone);addMilestone.disabled=true;
+            form.addEventListener('submit',async function(e){e.preventDefault();save.disabled=true;try{await window.RFAppRequests.createMilestone({accessToken:token,project_id:project.id,title:input.value.trim(),due_date:date.value||null,sort_order:(project.milestones||[]).length});await render();}catch(error){if(typeof showToast==='function')showToast(error.message||'Could not add milestone.','error');save.disabled=false;addMilestone.disabled=false;}});
+          });
+          card.appendChild(addMilestone);list.appendChild(card);
+        });
+        host.appendChild(list);
+      }
+      await render();
+    }catch(error){console.error('[Royal FinTech] Projects load failed:',error);host.textContent='Projects could not load from Supabase. '+(error.message||'Please retry.');throw error;}
   };
   window.refreshSupabaseAnalytics=async function(){
     var host=document.getElementById('rftAnalyticsData');
