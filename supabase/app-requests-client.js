@@ -127,6 +127,21 @@
       method: "POST", headers: headers(accessToken), body: JSON.stringify({ file_name, mime_type, file_size })
     }));
   }
+  async function uploadMediaObject({ accessToken, path, token, file } = {}) {
+    if (!accessToken || !path || !token || !file) throw new Error("A signed upload and file are required.");
+    const url = CONFIG.url + "/storage/v1/object/upload/sign/royal-media/" +
+      path.split("/").map(encodeURIComponent).join("/") + "?token=" + encodeURIComponent(token);
+    const response = await fetch(url, {
+      method: "PUT",
+      headers: { apikey: CONFIG.publishableKey, Authorization: "Bearer " + accessToken, "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" },
+      body: file
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.message || body.error || "The file could not be uploaded to secure storage.");
+    }
+    return response.json().catch(() => ({}));
+  }
   async function mediaRegister({ accessToken, ...payload } = {}) {
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_register"), {
@@ -183,7 +198,7 @@
     }));
   }
   window.RFAppRequests = Object.freeze({
-    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, projects, createProject, updateProject, createMilestone, updateMilestone, revenue, createInvoice, recordInvoicePayment, mediaList, mediaUploadUrl, mediaRegister, mediaUpdate, mediaDelete, notifications, update, markNotificationRead, enablePush,
+    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, projects, createProject, updateProject, createMilestone, updateMilestone, revenue, createInvoice, recordInvoicePayment, mediaList, mediaUploadUrl, uploadMediaObject, mediaRegister, mediaUpdate, mediaDelete, notifications, update, markNotificationRead, enablePush,
     config: Object.freeze({ projectUrl: CONFIG.url, requestFunction: CONFIG.requestFunction })
   });
 })(window);
