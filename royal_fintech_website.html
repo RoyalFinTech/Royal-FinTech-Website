@@ -3774,7 +3774,7 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
           </div>
           <button type="submit" class="btn btn-primary btn-full" id="contactSubmitBtn"><span id="contactBtnText">🚀 Send Message</span></button>
         </form>
-        <div class="form-ok" id="contactOk"><div class="fok-ico">✅</div><p>Your message has not been delivered until you send it from WhatsApp or your email app.</p><button class="btn btn-ghost btn-sm" style="margin-top:14px" onclick="resetContactForm()" type="button">Send Another</button></div>
+        <div class="form-ok" id="contactOk"><div class="fok-ico">✅</div><p>Your message will appear here after the server confirms it has been saved.</p><button class="btn btn-ghost btn-sm" style="margin-top:14px" onclick="resetContactForm()" type="button">Send Another</button></div>
       </div>
     </div>
   </div>
@@ -5314,85 +5314,47 @@ document.querySelectorAll('.img-upload-zone').forEach(function(zone) {
   });
 });
 
-// ---- CONTACT FORM — transparent WhatsApp/email handoff (no backend configured) ----
+// ---- CONTACT FORM — persisted centrally through Supabase ----
 const contactForm = document.getElementById('contactForm');
 if (contactForm) {
-  contactForm.addEventListener('submit', function(e) {
+  contactForm.addEventListener('submit', async function(e) {
     e.preventDefault();
-    const name = document.getElementById('cName');
-    const email = document.getElementById('cEmail');
-    const msg = document.getElementById('cMsg');
-    const phone = document.getElementById('cPhone');
-    let ok = true;
-    if (!name || !name.value.trim()) { showFgErr('cName','cNameErr','Name is required.'); ok = false; } else clearFgErr('cName','cNameErr');
-    if (!email || !validEmail(email.value)) { showFgErr('cEmail','cEmailErr','Valid email required.'); ok = false; } else clearFgErr('cEmail','cEmailErr');
-    if (!msg || !msg.value.trim()) { showFgErr('cMsg','cMsgErr','Message is required.'); ok = false; } else clearFgErr('cMsg','cMsgErr');
-    if (phone && phone.value.trim() && typeof validateContactPhone === 'function' && !validateContactPhone()) ok = false;
-    if (!ok) { showToast('Please fix the errors in the form.', 'error'); return; }
-
-    const btn = document.getElementById('contactSubmitBtn');
-    const btnText = document.getElementById('contactBtnText');
-    if (btn) btn.disabled = true;
-    if (btnText) btnText.textContent = 'Preparing message…';
-
-    const phoneCodeEl = document.getElementById('cPhoneCode');
-    const countryEl = document.getElementById('cCountry');
-    const companyEl = document.getElementById('cCompany');
-    const filesEl = document.getElementById('contactFiles');
-    const fullPhone = ((phoneCodeEl ? phoneCodeEl.value : '') + ' ' + (phone ? phone.value.trim() : '')).trim();
-    const countryName = countryEl && countryEl.selectedIndex >= 0 ? countryEl.options[countryEl.selectedIndex].text : '';
-    const fileNames = Array.from((filesEl && filesEl.files) || []).map(function(file) { return file.name; });
-    const lines = [
-      'Royal FinTech Company — Website Inquiry',
-      'Name: ' + name.value.trim(),
-      'Email: ' + email.value.trim(),
-      'Phone: ' + (fullPhone || 'Not provided'),
-      'Country: ' + (countryName || 'Not provided'),
-      'Company: ' + (companyEl && companyEl.value.trim() ? companyEl.value.trim() : 'Not provided'),
-      '',
-      'Message:',
-      msg.value.trim()
-    ];
-    if (fileNames.length) lines.push('', 'Selected files: ' + fileNames.join(', '), 'Please attach these files manually. The website has not uploaded them to a server.');
-    const bodyText = lines.join('\n');
-    const waAnchor = document.querySelector('#contact a[href*="wa.me/"]') || document.querySelector('a[href*="wa.me/"]');
-    const whatsappBase = waAnchor && waAnchor.href ? waAnchor.href.split('?')[0] : 'https://wa.me/2204071510';
-    const waUrl = whatsappBase + '?text=' + encodeURIComponent(bodyText);
-    const emailAnchor = document.querySelector('#contact a[href^="mailto:"]') || document.querySelector('a[href^="mailto:"]');
-    const emailAddress = emailAnchor && emailAnchor.href
-      ? emailAnchor.href.replace(/^mailto:/i, '').split('?')[0]
-      : 'royalfintechcompany@gmail.com';
-    const mailSubject = 'Royal FinTech website inquiry — ' + name.value.trim();
-    const mailUrl = 'mailto:' + emailAddress + '?subject=' + encodeURIComponent(mailSubject) + '&body=' + encodeURIComponent(bodyText);
-
-    let opened = null;
-    try { opened = window.open(waUrl, '_blank'); } catch(openError) {}
-    let channel = 'WhatsApp';
-    if (opened) {
-      try { opened.opener = null; } catch(e) {}
-    } else {
-      channel = 'email';
-      let mailOpened = null;
-      try { mailOpened = window.open(mailUrl, '_blank'); } catch(mailError) {}
-      if (mailOpened) {
-        try { mailOpened.opener = null; } catch(e) {}
-      } else {
-        window.location.href = mailUrl;
-      }
+    const name=document.getElementById('cName'), email=document.getElementById('cEmail');
+    const msg=document.getElementById('cMsg'), phone=document.getElementById('cPhone');
+    let ok=true;
+    if(!name||!name.value.trim()){showFgErr('cName','cNameErr','Name is required.');ok=false;}else clearFgErr('cName','cNameErr');
+    if(!email||!validEmail(email.value)){showFgErr('cEmail','cEmailErr','Valid email required.');ok=false;}else clearFgErr('cEmail','cEmailErr');
+    if(!msg||msg.value.trim().length<10){showFgErr('cMsg','cMsgErr','Please enter at least 10 characters.');ok=false;}else clearFgErr('cMsg','cMsgErr');
+    if(phone&&phone.value.trim()&&typeof validateContactPhone==='function'&&!validateContactPhone())ok=false;
+    if(!ok){showToast('Please fix the errors in the form.','error');return;}
+    const btn=document.getElementById('contactSubmitBtn'),btnText=document.getElementById('contactBtnText');
+    if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
+    if(btnText)btnText.textContent='Sending securely…';
+    try{
+      if(!window.RFAppRequests||typeof window.RFAppRequests.submitContact!=='function')throw new Error('The secure message service is unavailable. Please refresh and try again.');
+      const code=document.getElementById('cPhoneCode'),country=document.getElementById('cCountry'),company=document.getElementById('cCompany');
+      const files=document.getElementById('contactFiles');
+      const result=await window.RFAppRequests.submitContact({
+        full_name:name.value.trim(),email:email.value.trim(),
+        phone_country_code:code?code.value:'',phone_number:phone?phone.value.trim():'',
+        country:country&&country.selectedIndex>=0?country.options[country.selectedIndex].text:'',
+        company_name:company?company.value.trim():'',
+        message:msg.value.trim(),
+        attachment_names:Array.from((files&&files.files)||[]).map(function(file){return file.name;})
+      });
+      if(!result||!result.ok||!result.request||!result.request.request_number)throw new Error('The server did not confirm that your message was saved.');
+      const notice=document.getElementById('contactOk'),noticeText=notice&&notice.querySelector('p');
+      if(noticeText)noticeText.textContent='Your message has been saved securely. Reference #'+result.request.request_number+'. Our team can now review it in the Admin Portal. Selected files are not uploaded yet; please send attachments separately if needed.';
+      contactForm.style.display='none';
+      if(notice)notice.style.display='block';
+      showToast('Message saved successfully. Reference #'+result.request.request_number,'success');
+    }catch(error){
+      console.error('[Royal FinTech] Contact submission failed:',error);
+      showToast(error.message||'Your message could not be saved. Please try again.','error');
+    }finally{
+      if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
+      if(btnText)btnText.textContent='🚀 Send Message';
     }
-
-    const notice = document.getElementById('contactOk');
-    const noticeText = notice ? notice.querySelector('p') : null;
-    if (noticeText) {
-      noticeText.textContent = channel === 'WhatsApp'
-        ? 'WhatsApp has been opened with your message drafted. Review it and press Send to deliver it. Any selected files must be attached manually; this website is not connected to a shared message server yet.'
-        : 'Your email draft has been prepared. Send it from your email app to deliver the message. Any selected files must be attached manually; this website is not connected to a shared message server yet.';
-    }
-    contactForm.style.display = 'none';
-    if (notice) notice.style.display = 'block';
-    showToast(channel === 'WhatsApp' ? 'WhatsApp draft prepared — press Send there.' : 'Email draft prepared — press Send in your email app.', 'success');
-    if (btn) btn.disabled = false;
-    if (btnText) btnText.textContent = 'Prepare Message';
   });
 }
 
@@ -5403,7 +5365,7 @@ function resetContactForm() {
   if (ok) {
     ok.style.display = 'none';
     const noticeText = ok.querySelector('p');
-    if (noticeText) noticeText.textContent = 'Your message has not been delivered until you send it from WhatsApp or your email app.';
+    if (noticeText) noticeText.textContent = 'Your message will appear here after the server confirms it has been saved.';
   }
   const btn = document.getElementById('contactSubmitBtn');
   const btnText = document.getElementById('contactBtnText');
