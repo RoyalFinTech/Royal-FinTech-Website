@@ -94,8 +94,8 @@ The overview's service health panel reports only what the request API can verify
 
 ## Verification and remaining release gates
 
-- GitHub Actions on commit `3de293879916a7f76d164754beaf2086b28f6f84`: JavaScript validation and frontend smoke test passed. Later CRM status/cache changes still require a fresh run.
-- Render deployment for commit `3de293879916a7f76d164754beaf2086b28f6f84`: LIVE. Later commits are deploying automatically and must be rechecked before declaring the newest revision live.
+- GitHub Actions on commit `1cca9156bf7ab3944d1781d1afa952a6e4272bf2`: JavaScript validation and frontend smoke test both passed.
+- Render deployment for commit `a51c385f32d7f7fc93e94ea8af61c9703f20d23a`: LIVE.
 - The source-level smoke test is not a real browser end-to-end test. The current Edge Function source files under `supabase/functions/` are synced from production versions 7 and 4.
 - A real public project submission followed by admin retrieval, status update, audit verification and contact-form test still needs to be completed in a browser.
 - Add exact production migration SQL to the repository after exporting it from the authoritative migration source.
