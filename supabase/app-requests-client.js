@@ -45,6 +45,27 @@
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=stats"), { headers: headers(accessToken) }));
   }
+  async function analytics(accessToken) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=analytics"), { headers: headers(accessToken) }));
+  }
+  async function crm({ accessToken, q = "", stage = "all", page = 0, pageSize = 50 } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    const query = new URLSearchParams({ action: "crm", q, stage, page: String(page), page_size: String(pageSize) });
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, query.toString()), { headers: headers(accessToken) }));
+  }
+  async function updateCrm({ accessToken, id, notes, tags, is_starred, lifecycle_stage } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=crm_update"), {
+      method: "PATCH", headers: headers(accessToken),
+      body: JSON.stringify({ id, notes, tags, is_starred, lifecycle_stage })
+    }));
+  }
+  async function trackPageview(payload) {
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=track_pageview"), {
+      method: "POST", headers: headers(), body: JSON.stringify(payload)
+    }));
+  }
   async function list({ accessToken, status = "all", source = "all", q = "", page = 0, pageSize = 25 } = {}) {
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     const query = new URLSearchParams({ action: "list", status, source, q, page: String(page), page_size: String(pageSize) });
@@ -87,7 +108,7 @@
     }));
   }
   window.RFAppRequests = Object.freeze({
-    submit, submitContact, stats, list, notifications, update, markNotificationRead, enablePush,
+    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, notifications, update, markNotificationRead, enablePush,
     config: Object.freeze({ projectUrl: CONFIG.url, requestFunction: CONFIG.requestFunction })
   });
 })(window);
