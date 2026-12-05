@@ -3255,6 +3255,14 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
   #rftLiveStatsGrid .stat-widget{padding:13px 8px!important}
 }
 </style>
+<style id="rft-mobile-editor-styles">
+.rft-mobile-editor .rft-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rft-mobile-editor .rft-editor-grid label{display:flex;flex-direction:column;gap:7px;min-width:0;font-weight:600}
+.rft-mobile-editor .rft-editor-grid input,.rft-mobile-editor .rft-editor-grid textarea{width:100%;min-width:0;box-sizing:border-box;min-height:46px;padding:11px 12px;font:inherit;font-size:16px;border:1px solid var(--gborder);border-radius:10px;background:var(--bg2);color:var(--text)}
+.rft-mobile-editor .rft-editor-grid textarea{min-height:90px}
+.rft-mobile-editor .rft-editor-wide{grid-column:1/-1}
+@media(max-width:600px){.rft-mobile-editor .rft-editor-grid{grid-template-columns:1fr}.rft-mobile-editor .rft-editor-wide{grid-column:auto}.rft-mobile-editor button{min-height:46px;width:100%}}
+</style>
 </head>
 <body>
 <!-- LOADER -->
@@ -4659,15 +4667,23 @@ function updateOverviewWidgets(stats) {
           </div>
           <label style="display:block;margin-top:10px">Content JSON<textarea id="rftCmsJson" class="form-input" rows="8" style="width:100%;font-family:monospace">{}</textarea></label>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-primary" type="button" onclick="rftCmsSave()">Save draft</button><button class="btn btn-outline" id="rftCmsPublishBtn" type="button" onclick="rftCmsPublish()" disabled>Publish selected draft</button><button class="btn btn-outline" type="button" onclick="rftCmsNew()">New content</button><button class="btn btn-outline" type="button" onclick="rftCmsRefresh()">Refresh</button></div>
-          <p style="color:var(--muted);font-size:.82rem;margin-top:10px">Publishing records a versioned snapshot. Public rendering bindings will be connected in the next frontend integration pass.</p>
+          <p style="color:var(--muted);font-size:.82rem;margin-top:10px">Published content updates the public website. Your existing website remains visible when no published CMS content is available.</p>
         </div>
         <div class="req-section-card" style="padding:20px;margin-bottom:14px"><h3>Saved content</h3><div id="rftCmsList" style="display:grid;gap:8px">Loading CMS records…</div></div>
         <div class="req-section-card" style="padding:20px">
           <h3>Company profile and public links</h3>
           <p style="color:var(--gray)">Manage official company details and social destinations as a shared setting.</p>
-          <label style="display:block">Company profile JSON<textarea id="rftCmsCompanyJson" class="form-input" rows="7" style="width:100%;font-family:monospace">{"name":"Royal FinTech Company","email":"royalfintechcompany@gmail.com","phone":"+220 4071510","address":"98M4+25R Royal Africa Holdings, OIC Rd, Old Yundum, The Gambia","website":"https://royalfintech.github.io"}</textarea></label>
-          <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="rftCmsCompanyPublic" checked> Publicly readable setting</label>
-          <button class="btn btn-primary" type="button" onclick="rftCmsSaveCompany()">Save company profile</button>
+          <div class="rft-editor-grid">
+            <label>Company name<input id="rftCompanyName" class="form-input" value="Royal FinTech Company" maxlength="160"></label>
+            <label>Public email<input id="rftCompanyEmail" class="form-input" type="email" value="royalfintechcompany@gmail.com" maxlength="254"></label>
+            <label>Phone number<input id="rftCompanyPhone" class="form-input" type="tel" value="+220 4071510" maxlength="40"></label>
+            <label>Website address<input id="rftCompanyWebsite" class="form-input" type="url" inputmode="url" value="https://royalfintech.github.io"></label>
+            <label class="rft-editor-wide">Office address<input id="rftCompanyAddress" class="form-input" value="98M4+25R Royal Africa Holdings, OIC Rd, Old Yundum, The Gambia" maxlength="300"></label>
+            <label class="rft-editor-wide">Short company description<textarea id="rftCompanyDescription" class="form-input" rows="3" maxlength="1000"></textarea></label>
+            <label class="rft-editor-wide">Company tagline<input id="rftCompanyTagline" class="form-input" maxlength="240" placeholder="Your public company tagline"></label>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;margin:14px 0"><input type="checkbox" id="rftCmsCompanyPublic" checked> Show these details on the public website</label>
+          <button class="btn btn-primary" type="button" onclick="rftCmsSaveCompany()">Save company details</button>
         </div>
       </div>
 
@@ -4727,9 +4743,23 @@ function updateOverviewWidgets(stats) {
 <!-- SOCIAL MEDIA PANEL -->
 <div class="dash-panel" id="panel-social">
   <div class="panel-title">📱 Social Media Links</div>
-  <div class="req-section-card" style="padding:22px">
-    <h3 style="margin:0 0 8px">Social link management is not connected</h3>
-    <p style="color:var(--gray);line-height:1.6;margin:0">The previous Save &amp; Go Live action did not publish changes to a shared database or website configuration. Social link editing is disabled until a secure CMS setting is connected.</p>
+  <div class="req-section-card rft-mobile-editor" style="padding:22px">
+    <h3 style="margin:0 0 8px">Manage your official social accounts</h3>
+    <p style="color:var(--gray);line-height:1.6;margin:0 0 16px">Add or update the links customers should use to reach Royal FinTech. Changes are saved centrally and shared with the public website.</p>
+    <div id="rftSocialStatus" role="status" aria-live="polite" style="margin-bottom:12px;color:var(--muted)">Loading your saved company links…</div>
+    <div class="rft-editor-grid">
+      <label>Facebook page<input id="rftSocialFacebook" class="form-input" type="url" inputmode="url" placeholder="https://facebook.com/yourpage"></label>
+      <label>Instagram profile<input id="rftSocialInstagram" class="form-input" type="url" inputmode="url" placeholder="https://instagram.com/yourprofile"></label>
+      <label>LinkedIn page<input id="rftSocialLinkedin" class="form-input" type="url" inputmode="url" placeholder="https://linkedin.com/company/yourpage"></label>
+      <label>TikTok profile<input id="rftSocialTiktok" class="form-input" type="url" inputmode="url" placeholder="https://tiktok.com/@royal_fintech"></label>
+      <label>YouTube channel<input id="rftSocialYoutube" class="form-input" type="url" inputmode="url" placeholder="https://youtube.com/@yourchannel"></label>
+      <label>X profile<input id="rftSocialX" class="form-input" type="url" inputmode="url" placeholder="https://x.com/yourprofile"></label>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+      <button class="btn btn-primary" type="button" onclick="rftSocialSave()">Save social links</button>
+      <button class="btn btn-outline" type="button" onclick="rftSocialRefresh()">Reload saved links</button>
+    </div>
+    <p style="color:var(--muted);font-size:.84rem;margin-top:12px">Leave a field empty to hide that social link on the public website. Use the full https:// address.</p>
   </div>
 </div>
 
