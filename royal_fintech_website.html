@@ -4701,9 +4701,26 @@ function updateOverviewWidgets(stats) {
 <!-- PANEL: MARKETING CENTER -->
 <div class="dash-panel" id="panel-marketing">
   <div class="panel-title">🎯 Marketing Center</div>
-  <div class="req-section-card" style="padding:22px">
-    <h3 style="margin:0 0 8px">Campaign publishing is not connected to the backend</h3>
-    <p style="color:var(--gray);line-height:1.6;margin:0">The previous flash deals, banners and announcement editor stored records in local browser storage. That means they were not a reliable shared source of truth and could not guarantee publication to every visitor. The local-only editors and sample preview have been removed until shared campaign tables and publish controls are implemented.</p>
+  <div class="req-section-card" style="padding:20px;margin-bottom:14px">
+    <h3 style="margin:0 0 8px">Shared website campaigns</h3>
+    <p style="color:var(--gray);line-height:1.6;margin:0 0 12px">Campaigns are stored in the shared Supabase CMS as announcements. Drafts remain private; published campaigns appear in the public announcement ticker only during their configured active window.</p>
+    <div id="rftCampaignStatus" role="status" aria-live="polite" style="margin:10px 0;color:var(--muted)">Sign in with an authorized administrator account.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+      <label>Campaign key<input id="rftCampaignKey" class="form-input" maxlength="120" placeholder="campaign.year-end"></label>
+      <label>Campaign title<input id="rftCampaignTitle" class="form-input" maxlength="240"></label>
+      <label>Starts at<input id="rftCampaignStart" class="form-input" type="datetime-local"></label>
+      <label>Ends at<input id="rftCampaignEnd" class="form-input" type="datetime-local"></label>
+    </div>
+    <label style="display:block;margin-top:10px">Public announcement message<textarea id="rftCampaignMessage" class="form-input" rows="3" maxlength="500" style="width:100%"></textarea></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn btn-primary" type="button" onclick="rftMarketingCampaignSave()">Save campaign draft</button>
+      <button class="btn btn-outline" type="button" onclick="rftMarketingCampaignNew()">New campaign</button>
+      <button class="btn btn-outline" type="button" onclick="rftMarketingCampaignRefresh()">Refresh campaigns</button>
+    </div>
+  </div>
+  <div class="req-section-card" style="padding:20px">
+    <h3>Campaign library</h3>
+    <div id="rftCampaignList" style="display:grid;gap:8px">Loading campaigns…</div>
   </div>
 </div>
 
