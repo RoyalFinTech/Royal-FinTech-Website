@@ -9679,26 +9679,37 @@ document.addEventListener('DOMContentLoaded', function() {
     };
     app.aiSummary=generateAISummary(app);
     app.aiSummarySource='rule-based';
-    var config=window.RFT_CONFIG||{},base=secureApiBase(config);
     var delivery='local-only';
-    if(base&&config.aiEnabled){
-      try{
-        var aiResponse=await fetch(base+(config.aiSummaryPath||'/api/ai/summarize'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({application:app})});
-        if(aiResponse.ok){
-          var aiData=await aiResponse.json(),summary=aiData.summary||aiData;
-          if(summary&&typeof summary==='object'&&summary.purpose){app.aiSummary=summary;app.aiSummarySource='server-ai';}
-        }
-      }catch(aiError){console.warn('[Royal FinTech] Server AI unavailable; automated summary retained.');}
+    if(!window.RFAppRequests||typeof window.RFAppRequests.submit!=='function'){
+      throw new Error('The secure project request service is unavailable. Please refresh the page and try again.');
     }
-    if(base){
-      try{
-        var response=await fetch(base+(config.applicationsPath||'/api/applications'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(app)});
-        if(!response.ok)throw new Error('HTTP '+response.status);
-        var saved=await response.json().catch(function(){return {};});
-        if(saved&&typeof saved==='object'&&(saved.success===false||saved.accepted===false||saved.error))throw new Error('The request endpoint reported that the submission was not accepted.');
-        delivery='server-confirmed';if(saved&&typeof saved==='object'&&saved.id!=null)app.serverId=String(saved.id);
-      }catch(deliveryError){console.error('[Royal FinTech] Central request delivery failed:',deliveryError);}
+    if(desc.length<10)throw new Error('Please provide a project description of at least 10 characters.');
+    var saved=await window.RFAppRequests.submit({
+      full_name:name,email:email,
+      phone_country_code:val('rqPhoneCode'),phone_number:val('rqPhone'),
+      country:country,company_name:company,
+      preferred_language:val('rqLang')||'en',preferred_currency:currentCurrency,
+      project_type:types.join(', ').slice(0,100),project_name:project,
+      project_summary:desc,
+      target_platforms:rqSelectedPlatforms.slice(),
+      requested_features:features,
+      timeline:timeline,
+      budget_flexible:true,
+      additional_details:{
+        quotation_number:quotation,reference_number:reference,
+        estimated_total:total,quoted_currency:currentCurrency,
+        selected_budget_label:budget,
+        attachment_names:files.map(function(file){return file.name;}),
+        attachment_metadata:files.map(function(file){return {name:file.name,type:file.type||'application/octet-stream',size:file.size};}),
+        ai_summary:app.aiSummary,ai_summary_source:app.aiSummarySource
+      }
+    });
+    if(!saved||!saved.ok||!saved.request||!saved.request.request_number){
+      throw new Error('The server did not confirm that your project request was saved.');
     }
+    delivery='server-confirmed';
+    app.serverId=saved.request.id;
+    app.requestNumber=saved.request.request_number;
     app.deliveryStatus=delivery;
     try { DB.push('applications',app); } catch(cacheError) { console.warn('[Royal FinTech] Could not cache the request in this browser.'); }
     window._rqRefNum=reference;window._rqQuotNum=quotation;window._rqTotal=total;
