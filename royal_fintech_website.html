@@ -4565,13 +4565,18 @@ function updateOverviewWidgets(stats) {
         </div>
       </div>
 
-      <!-- MEDIA MANAGER UPGRADED -->
+      <!-- MEDIA MANAGER -->
       <div class="dash-panel" id="panel-media">
         <div class="panel-title">🖼️ Media Manager</div>
-        <div class="req-section-card" style="padding:22px">
-          <h3 style="margin:0 0 8px">Shared media storage is not configured</h3>
-          <p style="color:var(--gray);line-height:1.6;margin:0">The previous media panel stored upload metadata in this browser and did not provide a shared media library. Upload controls are temporarily removed until Supabase Storage buckets, file policies and server-side metadata are configured.</p>
+        <div class="req-section-card" style="padding:18px;margin-bottom:14px">
+          <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+            <div><h3 style="margin:0 0 5px">Shared Royal FinTech media library</h3><p style="margin:0;color:var(--gray);font-size:.85rem">Private Supabase Storage · authenticated administrators only · 20 MB per file</p></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" type="button" onclick="window.refreshSupabaseMedia&&window.refreshSupabaseMedia()">↻ Refresh</button><button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('rftMediaUploadInput').click()">＋ Upload files</button></div>
+          </div>
+          <input id="rftMediaUploadInput" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf" style="display:none" onchange="window.uploadSupabaseMedia&&window.uploadSupabaseMedia(this)">
+          <div id="rftMediaUploadStatus" aria-live="polite" style="margin-top:10px;font-size:.84rem;color:var(--muted)"></div>
         </div>
+        <div id="rftSupabaseMediaLibrary"><div class="req-section-card" style="padding:20px">Sign in to load shared media from Supabase.</div></div>
       </div>
 
       <!-- ANALYTICS -->
@@ -5429,7 +5434,7 @@ function showPanel(id) {
   if (id === 'projects') setTimeout(function() { if(window.refreshSupabaseProjects)window.refreshSupabaseProjects(); }, 100);
   if (id === 'revenue') setTimeout(function() { if(window.refreshSupabaseRevenue)window.refreshSupabaseRevenue(); }, 100);
   if (id === 'analytics') setTimeout(function() { if(window.refreshSupabaseAnalytics)window.refreshSupabaseAnalytics(); }, 100);
-  if (id === 'media') setTimeout(function() { try { renderMediaLibrary(); } catch(e) {} }, 100);
+  if (id === 'media') setTimeout(function() { if(window.refreshSupabaseMedia)window.refreshSupabaseMedia(); }, 100);
   if (id === 'system') setTimeout(function() { try { renderAuditLog(); } catch(e) {} }, 200);
   if (id === 'social') setTimeout(function() { try { renderSocialPanel(); } catch(e) {} }, 100);
 
