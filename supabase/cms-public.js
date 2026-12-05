@@ -1,0 +1,84 @@
+(function(window,document){
+"use strict";
+function node(selector,root){return (root||document).querySelector(selector);}
+function txt(value,fallback){return typeof value==="string"&&value.trim()?value.trim():fallback||"";}
+function safeUrl(value){try{var u=new URL(String(value||""));return (u.protocol==="https:"||u.protocol==="http:")?u.href:"";}catch(e){return "";}}
+function setText(el,value){if(el&&typeof value==="string"&&value.trim())el.textContent=value.trim();}
+function applyHero(item){
+ var c=item.content||{},root=node("#hero");if(!root)return;
+ var badge=node(".hero-badge",root),title=node(".hero-title",root),sub=node(".hero-sub",root);
+ setText(badge,c.badge||"");
+ if(title&&(c.title||c.highlight||c.ending)){
+  title.replaceChildren();
+  if(c.title){title.appendChild(document.createTextNode(c.title));}
+  if(c.highlight){title.appendChild(document.createElement("br"));var hi=document.createElement("span");hi.className="hi";hi.textContent=c.highlight;title.appendChild(hi);}
+  if(c.ending){title.appendChild(document.createElement("br"));var go=document.createElement("span");go.className="go";go.textContent=c.ending;title.appendChild(go);}
+ }
+ setText(sub,c.subtitle||c.description||"");
+}
+function applyServices(items){
+ var grid=node("#services .svc-grid");if(!grid||!items.length)return;
+ var frag=document.createDocumentFragment();
+ items.forEach(function(item){var c=item.content||{},card=document.createElement("div");card.className="svc-card rev";
+ var ico=document.createElement("div");ico.className="svc-ico";ico.textContent=txt(c.icon,"⚙️");
+ var body=document.createElement("div");body.className="svc-body";
+ var h=document.createElement("h3");h.textContent=txt(c.name||c.title,item.title||item.content_key);
+ var p=document.createElement("p");p.textContent=txt(c.description||c.desc,"");
+ body.append(h,p);card.append(ico,body);frag.appendChild(card);
+ });
+ grid.replaceChildren(frag);
+}
+function applyProducts(items){
+ if(!items.length)return;
+ var products=items.map(function(item,index){var c=item.content||{};return {
+ id:txt(c.id,item.content_key.replace(/[^a-z0-9_-]/gi,"-")),name:txt(c.name||c.title,item.title||item.content_key),
+ desc:txt(c.description||c.desc,""),tag:txt(c.tag||c.category,""),logo:safeUrl(c.logo)||"",
+ status:["live","beta","soon","dev"].includes(c.status)?c.status:"live",
+ features:Array.isArray(c.features)?c.features.filter(function(x){return typeof x==="string";}):[],
+ link:safeUrl(c.link||c.website)||"",downloadLink:safeUrl(c.downloadLink)||""
+ };});
+ window._RFT_CMS_PRODUCTS=products;window._RFT_DEFAULT_PRODUCTS=products;
+ if(typeof window.renderPublicProducts==="function")window.renderPublicProducts();
+}
+function applyCompany(value){
+ if(!value||typeof value!=="object")return;
+ var about=node("#about .section-desc");setText(about,value.description||value.about);
+ var foot=node(".foot-desc");setText(foot,value.tagline);
+ var phone=txt(value.phone,""),email=txt(value.email,""),address=txt(value.address,"");
+ if(phone)document.querySelectorAll('a[href^="tel:"]').forEach(function(a){a.href="tel:"+phone.replace(/[^+0-9]/g,"");if(a.textContent.indexOf("📞")>=0)a.textContent="📞 "+phone;});
+ if(email)document.querySelectorAll('a[href^="mailto:"]').forEach(function(a){a.href="mailto:"+email;if(a.textContent.indexOf("@")>=0)a.textContent="📧 "+email;});
+ if(address){var map="https://maps.google.com/?q="+encodeURIComponent(address);document.querySelectorAll('a[href*="maps.google.com"]').forEach(function(a){a.href=map;if(a.textContent.indexOf("📍")>=0)a.textContent="📍 "+address;});}
+ var socials=value.socials&&typeof value.socials==="object"?value.socials:{};
+ Object.keys(socials).forEach(function(key){var url=safeUrl(socials[key]);if(!url)return;document.querySelectorAll('[data-social="'+key.replace(/[^a-z0-9_-]/gi,"")+'"]').forEach(function(a){a.href=url;a.style.display="";a.removeAttribute("aria-hidden");});});
+}
+function applySeo(item){
+ var c=item.content||{},title=txt(c.title,item.title);if(title)document.title=title;
+ var description=txt(c.description||c.meta_description,"");if(description){var meta=node('meta[name="description"]');if(!meta){meta=document.createElement("meta");meta.name="description";document.head.appendChild(meta);}meta.content=description;}
+ var og=node('meta[property="og:title"]');if(og&&title)og.content=title;
+ var ogd=node('meta[property="og:description"]');if(ogd&&description)ogd.content=description;
+}
+function applyAnnouncements(items){
+ var bar=node("#tickerBar"),inner=node("#tickerInner");if(!bar||!inner||!items.length)return;
+ var messages=items.map(function(x){var c=x.content||{};return txt(c.message||c.text,x.title||"");}).filter(Boolean);
+ if(messages.length){inner.textContent=messages.join("  •  ");bar.style.display="";}
+}
+async function hydrate(){
+ if(!window.RFCMS||typeof window.RFCMS.publicContent!=="function")return;
+ try{
+  var results=await Promise.all([window.RFCMS.publicContent({locale:"en"}),window.RFCMS.publicSettings()]);
+  var items=results[0].data||[],settings=results[1].data||[];
+  var hero=items.find(function(x){return x.content_key==="homepage.hero";});
+  if(hero)applyHero(hero);
+  applyServices(items.filter(function(x){return x.content_type==="service";}));
+  applyProducts(items.filter(function(x){return x.content_type==="product";}));
+  applyAnnouncements(items.filter(function(x){return x.content_type==="announcement";}));
+  var company=settings.find(function(x){return x.setting_key==="company.profile";});
+  if(company)applyCompany(company.setting_value);
+  var seo=items.find(function(x){return x.content_type==="seo"&&(x.content_key==="site.seo"||x.content_key==="homepage.seo");});
+  if(seo)applySeo(seo);
+  window.dispatchEvent(new CustomEvent("rft:cms-hydrated",{detail:{contentCount:items.length,settingsCount:settings.length}}));
+ }catch(error){console.warn("[Royal FinTech] Public CMS hydration unavailable; keeping existing website content.",error&&error.message?error.message:"");}
+}
+window.RFT_PUBLIC_CMS=Object.freeze({refresh:hydrate});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hydrate,{once:true});else hydrate();
+})(window,document);
