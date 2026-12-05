@@ -8,7 +8,7 @@ const ADMIN_NOTIFICATION_EMAIL = Deno.env.get("ADMIN_NOTIFICATION_EMAIL") ?? "ro
 const SITE_ORIGIN = Deno.env.get("SITE_ORIGIN") ?? "https://royalfintech.github.io";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": SITE_ORIGIN,
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, GET, PATCH, OPTIONS",
   "Vary": "Origin",
@@ -27,6 +27,18 @@ function cleanStringArray(value: unknown, maxItems = 60, maxLen = 180): string[]
 }
 function validEmail(email: string) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+async function publicEmailRateLimit(db: ReturnType<typeof createClient>, email: string) {
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { count, error } = await db.from("app_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("email", email)
+    .gte("created_at", since);
+  if (error) {
+    console.error("Public submission rate-limit query failed", error.message);
+    return { allowed: false, unavailable: true };
+  }
+  return { allowed: (count ?? 0) < 3, unavailable: false };
 }
 function client() {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) throw new Error("Server configuration is incomplete.");
@@ -65,7 +77,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (!["POST", "GET", "PATCH"].includes(req.method)) return reply({ error: "Method not allowed" }, 405);
   const origin = req.headers.get("Origin");
-  if (origin && origin !== SITE_ORIGIN) return reply({ error: "Origin not allowed" }, 403);
+  const allowedOrigins = new Set([SITE_ORIGIN, "https://royalfintech.github.io", "https://royalfintechwebsite.onrender.com"]);
+  if (origin && !allowedOrigins.has(origin)) return reply({ error: "Origin not allowed" }, 403);
   if (Number(req.headers.get("content-length") ?? "0") > 100_000) return reply({ error: "Request is too large" }, 413);
 
   let sb;
@@ -75,6 +88,28 @@ Deno.serve(async (req: Request) => {
   const action = url.searchParams.get("action") ?? "submit";
 
   try {
+    if (req.method === "POST" && action === "contact") {
+      const payload = await req.json();
+      if (cleanText(payload.website, 200)) return reply({ ok: true, message: "Message received." }, 201);
+      const full_name = cleanText(payload.full_name ?? payload.name, 160);
+      const email = cleanText(payload.email, 254).toLowerCase();
+      const message = cleanText(payload.message, 12000);
+      if (full_name.length < 2 || !validEmail(email) || message.length < 10) return reply({ error: "Please provide your name, a valid email address and a message of at least 10 characters." }, 422);
+      const contactLimit = await publicEmailRateLimit(sb, email);
+      if (contactLimit.unavailable) return reply({ error: "The message service is temporarily unavailable. Please try again shortly." }, 503);
+      if (!contactLimit.allowed) return reply({ error: "Too many submissions from this email address. Please wait 10 minutes before trying again.", retry_after_seconds: 600 }, 429);
+      const row = { full_name, email, phone_country_code: cleanText(payload.phone_country_code, 12) || null, phone_number: cleanText(payload.phone_number ?? payload.phone, 40) || null, country: cleanText(payload.country, 100) || null, company_name: cleanText(payload.company_name, 180) || null, project_type: "website_contact", project_name: "Website contact message", project_summary: message, source: "contact", contact_method: "website_contact_form" };
+      const { data, error } = await sb.from("app_requests").insert(row).select("id,request_number,created_at,status").single();
+      if (error) { console.error("Contact submission insert failed", error.message); return reply({ error: "We could not save your message. Please try again or contact Royal FinTech directly." }, 500); }
+      const title = "New website message #" + data.request_number;
+      const body = full_name + " sent a message through the website contact form.";
+      await sb.from("admin_notifications").insert({ request_id: data.id, kind: "new_contact_message", title, body, metadata: { request_number: data.request_number, source: "contact" } });
+      await sb.from("app_request_events").insert({ request_id: data.id, event_type: "contact_message_submitted", new_value: { request_number: data.request_number, source: "contact" }, message: "Website contact form submission received." });
+      try { await fetch(SUPABASE_URL + "/functions/v1/admin-push?action=dispatch", { method: "POST", headers: { "Authorization": "Bearer " + SERVICE_ROLE_KEY, "apikey": SERVICE_ROLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ title, body }) }); } catch (pushError) { console.warn("Contact push dispatch not completed", pushError instanceof Error ? pushError.message : "unknown"); }
+      let emailResult: { sent: boolean; reason?: string } = { sent: false, reason: "email_provider_not_configured" };
+      try { emailResult = await sendEmail(title, "<h2>New website contact message</h2><p><b>Request:</b> #" + data.request_number + "</p><p><b>Name:</b> " + escapeHtml(full_name) + "</p><p><b>Email:</b> " + escapeHtml(email) + "</p><p><b>Phone:</b> " + escapeHtml([row.phone_country_code,row.phone_number].filter(Boolean).join(" ")) + "</p><p><b>Message:</b><br>" + escapeHtml(message).replaceAll("\\n","<br>") + "</p><p>Open the authenticated Royal FinTech admin portal to review.</p>"); } catch (emailError) { console.error("Contact email notification failed", emailError instanceof Error ? emailError.message : "unknown"); emailResult = { sent: false, reason: "email_provider_error" }; }
+      return reply({ ok: true, request: data, notification_email: emailResult.sent ? "sent" : (emailResult.reason ?? "not_configured"), message: "Your message has been saved for the Royal FinTech team." }, 201);
+    }
     if (req.method === "POST" && action === "submit") {
       const payload = await req.json();
       // Honeypot field: bots should receive a generic success without creating a row.
@@ -85,6 +120,9 @@ Deno.serve(async (req: Request) => {
       if (full_name.length < 2 || !validEmail(email) || project_summary.length < 10) {
         return reply({ error: "Please provide your name, a valid email address, and a project description of at least 10 characters." }, 422);
       }
+      const requestLimit = await publicEmailRateLimit(sb, email);
+      if (requestLimit.unavailable) return reply({ error: "The request service is temporarily unavailable. Please try again shortly." }, 503);
+      if (!requestLimit.allowed) return reply({ error: "Too many submissions from this email address. Please wait 10 minutes before trying again.", retry_after_seconds: 600 }, 429);
       const budgetMin = payload.budget_min ?? payload.budgetMin;
       const budgetMax = payload.budget_max ?? payload.budgetMax;
       const numOrNull = (v: unknown) => v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Math.max(0, Math.min(Number(v), 1000000000));
@@ -172,6 +210,20 @@ Deno.serve(async (req: Request) => {
     const admin = await requireAdmin(req, sb);
     if (!admin) return reply({ error: "Admin access required. Please sign in with an authorized administrator account." }, 401);
 
+    if (req.method === "GET" && action === "stats") {
+      const todayStart = new Date(); todayStart.setUTCHours(0, 0, 0, 0);
+      const [total, today, awaiting, approved, active, recent] = await Promise.all([
+        sb.from("app_requests").select("id", { count: "exact", head: true }),
+        sb.from("app_requests").select("id", { count: "exact", head: true }).gte("created_at", todayStart.toISOString()),
+        sb.from("app_requests").select("id", { count: "exact", head: true }).in("status", ["new", "reviewing", "needs_information"]),
+        sb.from("app_requests").select("id", { count: "exact", head: true }).eq("status", "approved"),
+        sb.from("app_requests").select("id", { count: "exact", head: true }).in("status", ["approved", "in_progress"]),
+        sb.from("app_requests").select("id,request_number,full_name,email,project_name,project_type,status,source,created_at").order("created_at", { ascending: false }).limit(6),
+      ]);
+      const failed = [total, today, awaiting, approved, active, recent].find((result) => result.error);
+      if (failed?.error) { console.error("Dashboard statistics query failed", failed.error.message); return reply({ error: "Could not load dashboard statistics." }, 500); }
+      return reply({ counts: { total_requests: total.count ?? 0, submissions_today: today.count ?? 0, awaiting_review: awaiting.count ?? 0, approved: approved.count ?? 0, active_projects: active.count ?? 0 }, recent: recent.data ?? [], services: { database: "connected", request_api: "connected", email: RESEND_API_KEY && RESEND_FROM_EMAIL ? "configured" : "not_configured", push: Deno.env.get("VAPID_PUBLIC_KEY") && Deno.env.get("VAPID_PRIVATE_KEY") ? "configured" : "not_configured" }, checked_at: new Date().toISOString() });
+    }
     if (req.method === "GET" && action === "list") {
       const status = url.searchParams.get("status");
       const search = cleanText(url.searchParams.get("q"), 160);
@@ -179,6 +231,8 @@ Deno.serve(async (req: Request) => {
       const pageSize = Math.max(1, Math.min(100, Number(url.searchParams.get("page_size") ?? 25) || 25));
       let query = sb.from("app_requests").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1);
       if (status && status !== "all") query = query.eq("status", status);
+      const sourceFilter = cleanText(url.searchParams.get("source"), 40);
+      if (sourceFilter && sourceFilter !== "all") query = query.eq("source", sourceFilter);
       if (search) query = query.or(`full_name.ilike.%${search.replace(/[,%()]/g, "")}%,email.ilike.%${search.replace(/[,%()]/g, "")}%,project_name.ilike.%${search.replace(/[,%()]/g, "")}%`);
       const { data, error, count } = await query;
       if (error) return reply({ error: "Could not load project requests." }, 500);
