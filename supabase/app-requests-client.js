@@ -35,9 +35,19 @@
     });
     return parseResponse(response);
   }
-  async function list({ accessToken, status = "all", q = "", page = 0, pageSize = 25 } = {}) {
+  async function submitContact(payload) {
+    if (!payload || typeof payload !== "object") throw new Error("Please review your message and try again.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=contact"), {
+      method: "POST", headers: headers(), body: JSON.stringify(payload)
+    }));
+  }
+  async function stats(accessToken) {
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
-    const query = new URLSearchParams({ action: "list", status, q, page: String(page), page_size: String(pageSize) });
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=stats"), { headers: headers(accessToken) }));
+  }
+  async function list({ accessToken, status = "all", source = "all", q = "", page = 0, pageSize = 25 } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    const query = new URLSearchParams({ action: "list", status, source, q, page: String(page), page_size: String(pageSize) });
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, query.toString()), { headers: headers(accessToken) }));
   }
   async function notifications(accessToken) {
@@ -77,7 +87,7 @@
     }));
   }
   window.RFAppRequests = Object.freeze({
-    submit, list, notifications, update, markNotificationRead, enablePush,
+    submit, submitContact, stats, list, notifications, update, markNotificationRead, enablePush,
     config: Object.freeze({ projectUrl: CONFIG.url, requestFunction: CONFIG.requestFunction })
   });
 })(window);
