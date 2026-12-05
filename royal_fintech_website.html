@@ -1287,7 +1287,7 @@ function renderPublicProducts() {
   var grid = document.getElementById('publicProductGrid');
   if (!grid) return;
   // Use PRODUCTS_DB_DEFAULT directly — never rely on DB which loads later
-  var prods = window._RFT_DEFAULT_PRODUCTS || PRODUCTS_DB_DEFAULT || [];
+  var prods = window._RFT_CMS_PRODUCTS || window._RFT_DEFAULT_PRODUCTS || PRODUCTS_DB_DEFAULT || [];
   // If DB is available, try to get saved version (may have admin edits)
   if (typeof DB !== 'undefined') {
     try {
@@ -9164,6 +9164,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 <script src="supabase/app-requests-client.js"></script>
 <script src="supabase/cms-client.js"></script>
+<script src="supabase/cms-public.js"></script>
 <script src="supabase/cms-admin.js"></script>
 <script id="rft-request-flow-qa">
 (function () {
