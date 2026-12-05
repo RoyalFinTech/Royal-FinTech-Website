@@ -107,5 +107,10 @@ window.rftMarketingCampaignSave=async function(){
   await window.rftMarketingCampaignRefresh();
  }catch(error){campaignStatus(error.message||"Could not save campaign.",true);}
 };
-document.addEventListener("click",function(event){var target=event.target;if(!target||!target.closest)return;if(target.closest("#adminNavWebsite"))setTimeout(function(){window.rftCmsRefresh();},100);if(target.closest('a[onclick*="showPanel(\\\'marketing\\\')"]'))setTimeout(function(){window.rftMarketingCampaignRefresh();},100);});
+document.addEventListener("click",function(event){
+ var target=event.target;if(!target||!target.closest)return;
+ if(target.closest("#adminNavWebsite"))setTimeout(function(){window.rftCmsRefresh();},100);
+ var link=target.closest("a");
+ if(link&&/showPanel\(['"]marketing['"]\)/.test(link.getAttribute("onclick")||""))setTimeout(function(){window.rftMarketingCampaignRefresh();},100);
+});
 })(window,document);
