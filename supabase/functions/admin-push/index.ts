@@ -7,7 +7,7 @@ const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:royalfintechcompany@gmail.com";
 const ORIGIN = Deno.env.get("SITE_ORIGIN") ?? "https://royalfintech.github.io";
-const headers = { "Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin", "Content-Type": "application/json; charset=utf-8" };
+const headers = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin", "Content-Type": "application/json; charset=utf-8" };
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
 const sb = () => createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
 async function adminUser(req: Request, db: ReturnType<typeof createClient>) {
@@ -22,7 +22,9 @@ async function adminUser(req: Request, db: ReturnType<typeof createClient>) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (!["GET","POST"].includes(req.method)) return response({ error: "Method not allowed" }, 405);
-  if (req.headers.get("Origin") && req.headers.get("Origin") !== ORIGIN) return response({ error: "Origin not allowed" }, 403);
+  const requestOrigin = req.headers.get("Origin");
+  const allowedOrigins = new Set([ORIGIN, "https://royalfintech.github.io", "https://royalfintechwebsite.onrender.com"]);
+  if (requestOrigin && !allowedOrigins.has(requestOrigin)) return response({ error: "Origin not allowed" }, 403);
   const db = sb();
   const url = new URL(req.url);
   if (req.method === "GET" && url.searchParams.get("action") === "public-key") {
