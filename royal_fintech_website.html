@@ -4406,7 +4406,7 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
         <li><a onclick="showPanel('emailCenter')"><span class="adm-menu-ico">📧</span>Email Center</a></li>
         <li><a onclick="showPanel('marketing')"><span class="adm-menu-ico">🎯</span>Marketing Center</a></li>
                 <li><a onclick="showPanel('aitools')"><span class="adm-menu-ico">🤖</span>AI Tools</a></li>
-        <li><a onclick="showPanel('website')"><span class="adm-menu-ico">🌐</span>Website Control</a></li>
+        <li><a id="adminNavWebsite" onclick="showPanel('website')"><span class="adm-menu-ico">🌐</span>Website Control</a></li>
         <li><a onclick="showPanel('settings')"><span class="adm-menu-ico">⚙️</span>Settings</a></li>
       <a onclick="showPanel('social')" style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:0.85rem;color:var(--gray);text-decoration:none;transition:all 0.2s;-webkit-tap-highlight-color:transparent"><span style="font-size:1rem">📱</span> Social Media</a>
       </ul>
@@ -4683,7 +4683,7 @@ function updateOverviewWidgets(stats) {
         </div>
         <div class="req-section-card" style="padding:20px;margin-top:14px">
           <h3 style="margin:0 0 8px">Company profile</h3>
-          <p style="color:var(--gray);line-height:1.6;margin:0">Company profile fields are currently part of the website source and are not editable through a shared CMS. The previous Save button did not persist changes.</p>
+          <p style="color:var(--gray);line-height:1.6;margin:0">Company profile editing is available in Website Control and saves through the shared Supabase CMS.</p>
         </div>
       </div>
 
