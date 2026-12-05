@@ -6717,10 +6717,10 @@ function renderApplications(filterStatus, searchQuery) {
     panel.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted)">No applications found</td></tr>';
     return;
   }
-  var allowedStatuses = ['pending', 'reviewing', 'approved', 'rejected'];
-  var statusClasses = {pending:'app-pending', reviewing:'app-reviewing', approved:'app-approved', rejected:'app-rejected'};
+  var allowedStatuses = ['new','reviewing','needs_information','quoted','approved','in_progress','completed','declined','archived'];
+  var statusClasses = {new:'app-pending',reviewing:'app-reviewing',needs_information:'app-reviewing',quoted:'app-reviewing',approved:'app-approved',in_progress:'app-approved',completed:'app-approved',declined:'app-rejected',archived:'app-rejected'};
   panel.innerHTML = apps.map(function(a) {
-    var safeStatus = allowedStatuses.indexOf(a.status) > -1 ? a.status : 'pending';
+    var safeStatus = allowedStatuses.indexOf(a.status) > -1 ? a.status : 'new';
     var statusClass = statusClasses[safeStatus];
     var parsedDate = a.date ? new Date(a.date) : null;
     var dateStr = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate.toLocaleDateString() : '-';
@@ -6817,8 +6817,8 @@ function updateAppStats() {
   var apps = DB.get('applications');
   var total = apps.length;
   var today = apps.filter(function(a) { return new Date(a.date).toDateString() === new Date().toDateString(); }).length;
-  var pending = apps.filter(function(a) { return a.status === 'pending'; }).length;
-  var approved = apps.filter(function(a) { return a.status === 'approved'; }).length;
+  var pending = apps.filter(function(a) { return ['new','reviewing','needs_information'].indexOf(a.status)>-1; }).length;
+  var approved = apps.filter(function(a) { return ['approved','in_progress','completed'].indexOf(a.status)>-1; }).length;
   ['appTotal','appToday','appPending','appApproved'].forEach(function(id, i) {
     var el = document.getElementById(id);
     if (el) el.textContent = [total,today,pending,approved][i];
