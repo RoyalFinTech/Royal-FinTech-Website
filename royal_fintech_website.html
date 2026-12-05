@@ -6495,11 +6495,7 @@ document.addEventListener('touchend', function(e) {
    ============================================================ */
 
 // ---- OPTIONAL SERVER INTEGRATION ----
-// Example deployment configuration: window.RFT_CONFIG = { apiBaseUrl:'https://your-api.example.com',
-// applicationsPath:'/api/applications', adminAuthPath:'/api/admin/login', aiSummaryPath:'/api/ai/summarize', aiEnabled:true }.
-// The server must authenticate and authorize admin actions, persist requests centrally, validate inputs,
-// and keep AI provider secrets server-side. localStorage alone is not a shared admin inbox.
-window.RFT_CONFIG = window.RFT_CONFIG || { apiBaseUrl:'', applicationsPath:'/api/applications', adminAuthPath:'/api/admin/login', aiSummaryPath:'/api/ai/summarize', aiEnabled:false };
+// Admin authentication and customer submissions are handled by Supabase; no legacy API base URL is used.
 
 // ---- IN-MEMORY DATABASE (localStorage-backed) ----
 var DB = {
@@ -9209,16 +9205,6 @@ document.addEventListener('DOMContentLoaded', function() {
 <script id="rft-request-flow-qa">
 (function () {
   function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
-  function secureApiBase(config) {
-    var raw = config && typeof config.apiBaseUrl === 'string' ? config.apiBaseUrl.trim() : '';
-    if (!raw) return '';
-    try {
-      var parsed = new URL(raw);
-      var localHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
-      if (parsed.username || parsed.password || (parsed.protocol !== 'https:' && !(localHost && parsed.protocol === 'http:'))) return '';
-      return raw.replace(/\/+$/, '');
-    } catch (e) { return ''; }
-  }
   function namesForTypes(ids) {
     var out=[];
     [APP_TYPES_BUSINESS,APP_TYPES_PERSONAL,APP_TYPES_PLATFORM].forEach(function(group){
@@ -9248,11 +9234,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     return notice;
   }
-  // Legacy /api/applications loader removed. Supabase is the sole request source.
-  window.loadServerApplications = async function () { return false; };
-
   // Supabase Auth is the single source of truth for admin login.
-  // This later request-flow script must not replace the earlier legacy API login.
+  // The Supabase Auth handler is the only active admin sign-in method.
   window.performLogin = async function () {
     if(typeof clearLoginMsgs==='function') clearLoginMsgs();
     if(typeof canLogin==='function'&&!canLogin()) return;
