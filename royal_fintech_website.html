@@ -4491,7 +4491,7 @@ function updateOverviewWidgets(stats) {
       <!-- CLIENTS -->
       <div class="dash-panel" id="panel-clients">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:9px">
-          <div class="panel-title" style="margin-bottom:0">👥 Client Database</div>
+          <div class="panel-title" style="margin-bottom:0">👥 Customer Requests &amp; Leads</div>
           <div style="display:flex;gap:7px;flex-wrap:wrap">
             <button class="btn btn-outline btn-sm" onclick="exportCSV()" type="button">📊 Export CSV</button>
             <button class="btn btn-outline btn-sm" onclick="exportClientsPDF()" type="button">📄 Export Report</button>
@@ -4523,9 +4523,10 @@ function updateOverviewWidgets(stats) {
 
       <!-- CRM PANEL -->
       <div class="dash-panel" id="panel-crm">
-        <div id="crmView">
-          <!-- CRM list / profile toggles via JS -->
+        <div class="req-section-card" style="padding:14px 16px;margin-bottom:14px">
+          <strong>CRM storage limitation:</strong> <span style="color:var(--gray)">Customer request records are loaded from Supabase. Notes, tags, stars and custom CRM timelines are still browser-local and are not shared with other administrators.</span>
         </div>
+        <div id="crmView"><!-- CRM list / profile toggles via JS --></div>
       </div>
 
       <!-- PROJECTS / KANBAN -->
@@ -4548,35 +4549,10 @@ function updateOverviewWidgets(stats) {
 
       <!-- MEDIA MANAGER UPGRADED -->
       <div class="dash-panel" id="panel-media">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
-          <div class="panel-title" style="margin-bottom:0">🖼️ Media Manager</div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap">
-            <button class="btn btn-primary btn-sm" onclick="document.getElementById('adminFiles').click()" type="button">📤 Upload</button>
-            <button class="btn btn-outline btn-sm" onclick="showToast('Folder created!','success')" type="button">📁 New Folder</button>
-          </div>
-        </div>
-        <div style="background:var(--glass);border:1px solid var(--gborder);border-radius:var(--r);padding:20px;margin-bottom:18px">
-          <div class="img-upload-zone" id="adminUploadZone">
-            <input type="file" id="adminFiles" multiple accept="image/*,video/*,.pdf" onchange="handleAdminUpload(this)">
-            <div>🖼️ Upload images, videos, PDFs — All types supported<br>
-            <span style="color:var(--muted);font-size:0.75rem">PNG, JPG, WebP, MP4, PDF · Preview appears instantly</span></div>
-          </div>
-          <div class="img-progress" id="adminProgress" style="margin-top:10px"><div class="img-progress-fill" id="adminProgressFill"></div></div>
-          <div class="img-preview-wrap" id="adminPreviews" style="margin-top:14px"></div>
-        </div>
-        <div class="media-folders">
-          <div class="media-folder active" data-folder="all" onclick="setMediaFolder('all')"><span class="media-folder-ico">🗂️</span> All Files</div>
-          <div class="media-folder" data-folder="logos" onclick="setMediaFolder('logos')"><span class="media-folder-ico">🏷️</span> Logos</div>
-          <div class="media-folder" data-folder="banners" onclick="setMediaFolder('banners')"><span class="media-folder-ico">🖼️</span> Banners</div>
-          <div class="media-folder" data-folder="promotions" onclick="setMediaFolder('promotions')"><span class="media-folder-ico">🎯</span> Promotions</div>
-          <div class="media-folder" data-folder="documents" onclick="setMediaFolder('documents')"><span class="media-folder-ico">📄</span> Documents</div>
-          <div class="media-folder" data-folder="videos" onclick="setMediaFolder('videos')"><span class="media-folder-ico">🎥</span> Videos</div>
-        </div>
-        <div id="mediaLibrary" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:14px">
-          <div style="width:100%;aspect-ratio:1;background:var(--glass);border:1px solid var(--gborder);border-radius:14px;overflow:hidden;cursor:pointer" onclick="showToast('Logo selected!','success')">
-            <img data-brand-logo="true" alt="Royal FinTech Logo" loading="eager" decoding="async" width="36" height="36" style="aspect-ratio:1/1;background:var(--bg2,#0A0F1C);width:100%;height:100%;object-fit:contain;padding:8px" >
-          </div>
-          <div style="width:100%;aspect-ratio:1;border:2px dashed var(--gborder);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:1.5rem;cursor:pointer" onclick="document.getElementById('adminFiles').click()">+</div>
+        <div class="panel-title">🖼️ Media Manager</div>
+        <div class="req-section-card" style="padding:22px">
+          <h3 style="margin:0 0 8px">Shared media storage is not configured</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0">The previous media panel stored upload metadata in this browser and did not provide a shared media library. Upload controls are temporarily removed until Supabase Storage buckets, file policies and server-side metadata are configured.</p>
         </div>
       </div>
 
@@ -4644,23 +4620,9 @@ function updateOverviewWidgets(stats) {
       <!-- WEBSITE CONTROL -->
       <div class="dash-panel" id="panel-website">
         <div class="panel-title">🌐 Website Control Panel</div>
-        <div class="ctrl-grid">
-          <div class="ctrl-card" onclick="showToast('Homepage Editor','success')"><span class="ctrl-ico">🏠</span><h4>Homepage</h4><p>Edit hero &amp; banners</p></div>
-          <div class="ctrl-card" onclick="showToast('Services Editor','success')"><span class="ctrl-ico">⚡</span><h4>Services</h4><p>Manage service cards</p></div>
-          <div class="ctrl-card" onclick="showToast('Products Editor','success')"><span class="ctrl-ico">📦</span><h4>Products</h4><p>Add/edit products</p></div>
-          <div class="ctrl-card" onclick="showToast('Blog Editor','success')"><span class="ctrl-ico">📝</span><h4>Blog</h4><p>Posts &amp; articles</p></div>
-          <div class="ctrl-card" onclick="showPanel('media')" id="adminNavMediaCard"><span class="ctrl-ico">🖼️</span><h4>Images</h4><p>Media library</p></div>
-          <div class="ctrl-card" onclick="showToast('Testimonials Editor','success')"><span class="ctrl-ico">⭐</span><h4>Testimonials</h4><p>Client reviews</p></div>
-          <div class="ctrl-card" onclick="showToast('FAQ Editor','success')"><span class="ctrl-ico">❓</span><h4>FAQs</h4><p>Q&amp;A section</p></div>
-          <div class="ctrl-card" onclick="showToast('Contact Info Editor','success')"><span class="ctrl-ico">📞</span><h4>Contact Info</h4><p>Phone, email, address</p></div>
-          <div class="ctrl-card" onclick="showToast('SEO Settings','success')"><span class="ctrl-ico">🔍</span><h4>SEO Settings</h4><p>Meta &amp; sitemap</p></div>
-          <div class="ctrl-card" onclick="showToast('Theme Editor','success')"><span class="ctrl-ico">🎨</span><h4>Theme Colors</h4><p>Colors &amp; fonts</p></div>
-          <div class="ctrl-card" onclick="showToast('Form Settings','success')"><span class="ctrl-ico">📋</span><h4>Forms</h4><p>Contact &amp; request</p></div>
-          <div class="ctrl-card" onclick="showToast('AI Settings','success')"><span class="ctrl-ico">🤖</span><h4>AI Settings</h4><p>Model &amp; prompts</p></div>
-          <div class="ctrl-card" onclick="showToast('Notifications','success')"><span class="ctrl-ico">🔔</span><h4>Notifications</h4><p>Alert settings</p></div>
-          <div class="ctrl-card" onclick="showToast('User Management','success')"><span class="ctrl-ico">👤</span><h4>Users</h4><p>Admin accounts</p></div>
-          <div class="ctrl-card" onclick="showPanel('analytics')"><span class="ctrl-ico">📈</span><h4>Analytics</h4><p>Traffic &amp; stats</p></div>
-          <div class="ctrl-card" onclick="window.rftToggleTheme();showToast('Theme preference updated.','success')"><span class="ctrl-ico">🌙</span><h4>Dark Mode</h4><p>Toggle site theme</p></div>
+        <div class="req-section-card" style="padding:22px">
+          <h3 style="margin:0 0 8px">Content management is not connected to a shared backend</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0">The previous editor cards only displayed success messages; they did not save homepage, product, service, SEO or content changes. Those placeholder controls have been removed. A real CMS needs database-backed content records, media storage, validation and publish history.</p>
         </div>
       </div>
 
@@ -4668,147 +4630,44 @@ function updateOverviewWidgets(stats) {
       <div class="dash-panel" id="panel-settings">
         <div class="panel-title">⚙️ Settings</div>
         <div style="background:var(--glass);border:1px solid var(--gborder);border-radius:var(--r);padding:18px;margin-bottom:14px">
-          <h3 style="font-weight:700;font-size:0.9rem;margin-bottom:14px">Preferences</h3>
-          <div class="setting-row"><div class="setting-info"><h4>Dark Mode</h4><p>Switch site theme</p></div><label class="toggle"><input type="checkbox" id="darkToggle" checked onchange="window.rftSetTheme(!this.checked)"><span class="tslider"></span></label></div>
-          <div class="setting-row"><div class="setting-info"><h4>Email Notifications</h4><p>New project request emails</p></div><label class="toggle"><input type="checkbox" checked><span class="tslider"></span></label></div>
-          <div class="setting-row"><div class="setting-info"><h4>WhatsApp Alerts</h4><p>New lead WhatsApp messages</p></div><label class="toggle"><input type="checkbox" checked><span class="tslider"></span></label></div>
-          <div class="setting-row"><div class="setting-info"><h4>AI Auto-Analysis</h4><p>Auto-analyze new submissions</p></div><label class="toggle"><input type="checkbox" checked><span class="tslider"></span></label></div>
-          <div class="setting-row"><div class="setting-info"><h4>Sound Notifications</h4><p>Play sound on new alerts</p></div><label class="toggle"><input type="checkbox" id="soundSettingToggle" checked onchange="soundEnabled=this.checked"><span class="tslider"></span></label></div>
-          <div class="setting-row"><div class="setting-info"><h4>Maintenance Mode</h4><p>Show maintenance page</p></div><label class="toggle"><input type="checkbox"><span class="tslider"></span></label></div>
+          <h3 style="font-weight:700;font-size:0.9rem;margin-bottom:14px">Appearance</h3>
+          <div class="setting-row"><div class="setting-info"><h4>Dark Mode</h4><p>Change this browser's theme preference</p></div><label class="toggle"><input type="checkbox" id="darkToggle" checked onchange="window.rftSetTheme(!this.checked)"><span class="tslider"></span></label></div>
         </div>
-        <div style="background:var(--glass);border:1px solid var(--gborder);border-radius:var(--r);padding:18px;margin-bottom:14px">
-          <h3 style="font-weight:700;font-size:0.9rem;margin-bottom:14px">Update Credentials</h3>
-          <div class="fg"><label>Admin Email</label><input type="email" id="settingEmail" value="admin@royalfintech.com"></div>
-          <div class="fg"><label>Current Password</label><input type="password" id="settingOldPass" placeholder="Enter current password"></div>
-          <div class="fg"><label>New Password</label><input type="password" id="settingNewPass" placeholder="Enter new password"></div>
-          <div class="fg"><label>Confirm New Password</label><input type="password" id="settingConfPass" placeholder="Confirm new password"></div>
-          <button class="btn btn-primary btn-sm" onclick="saveCredentials()" type="button">💾 Save Credentials</button>
-          <div id="settingMsg" style="margin-top:10px;font-size:0.82rem;display:none"></div>
+        <div class="req-section-card" style="padding:20px">
+          <h3 style="margin:0 0 8px">Administrator security</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0 0 12px">Password and administrator roles are managed by Supabase Auth. The old browser-only credential editor has been removed because it did not change your Supabase password.</p>
+          <button class="btn btn-outline btn-sm" type="button" onclick="adminLogout()">Sign out before changing account credentials</button>
         </div>
-        <div style="background:var(--glass);border:1px solid var(--gborder);border-radius:var(--r);padding:18px">
-          <h3 style="font-weight:700;font-size:0.9rem;margin-bottom:14px">Company Info</h3>
-          <div class="fg"><label>Company Name</label><input type="text" value="Royal FinTech Company"></div>
-          <div class="fg"><label>Phone</label><input type="tel" value="+220 4071510"></div>
-          <div class="fg"><label>Email</label><input type="email" value="royalfintechcompany@gmail.com"></div>
-          <div class="fg"><label>Address</label><input type="text" value="98M4+25R, OIC Rd, Old Yundum, The Gambia"></div>
-          <button class="btn btn-primary btn-sm" onclick="showToast('Company info saved! ✓','success')" type="button">💾 Save Changes</button>
-        </div>
-        <div style="background:var(--glass);border:1px solid var(--gborder);border-radius:var(--r);padding:18px;margin-top:14px">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-            <h3 style="font-weight:700;font-size:0.9rem">🔐 Audit Log</h3>
-            <button class="btn btn-ghost btn-sm" onclick="DB.set('auditLog',[]);renderAuditLog();showToast('Cleared')" type="button">Clear</button>
-          </div>
-          <div id="auditLogList"><div style="color:var(--muted);font-size:0.85rem;padding:8px">Loading audit log...</div></div>
+        <div class="req-section-card" style="padding:20px;margin-top:14px">
+          <h3 style="margin:0 0 8px">Company profile</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0">Company profile fields are currently part of the website source and are not editable through a shared CMS. The previous Save button did not persist changes.</p>
         </div>
       </div>
 
-
-<!-- ============ NEW ADMIN PANELS ============ -->
-
-<!-- PANEL: APPLICATIONS -->
-<div class="dash-panel" id="panel-applications">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
-    <div class="panel-title" style="margin-bottom:0">📋 Application Management</div>
-    <div style="display:flex;gap:7px;flex-wrap:wrap">
-      <button class="btn btn-primary btn-sm" onclick="refreshSupabaseRequests()" type="button">↻ Refresh Supabase</button>
-      <button class="btn btn-outline btn-sm" onclick="enableAdminPush()" type="button">🔔 Enable Admin Push</button>
-      <button class="btn btn-green btn-sm" onclick="exportAppCSV()" type="button">📊 Export CSV</button>
-      <button class="btn btn-outline btn-sm" onclick="showToast('PDF export ready','success')" type="button">📄 Export PDF</button>
-    </div>
-  </div>
-  <div class="widgets-grid" style="margin-bottom:22px">
-    <div class="stat-widget"><span class="stat-widget-ico">📋</span><div class="stat-widget-val" id="appTotal">0</div><div class="stat-widget-lbl">Total Applications</div></div>
-    <div class="stat-widget"><span class="stat-widget-ico">🕐</span><div class="stat-widget-val" id="appToday">0</div><div class="stat-widget-lbl">Today</div></div>
-    <div class="stat-widget"><span class="stat-widget-ico">⏳</span><div class="stat-widget-val" id="appPending">0</div><div class="stat-widget-lbl">Pending</div></div>
-    <div class="stat-widget"><span class="stat-widget-ico">✅</span><div class="stat-widget-val" id="appApproved">0</div><div class="stat-widget-lbl">Approved</div></div>
-  </div>
-  <div class="adm-bar">
-    <input class="adm-search" id="appSearch" placeholder="🔍 Search applications..." oninput="renderApplications(document.getElementById('appFilter').value, this.value)">
-    <select class="adm-search" id="appFilter" style="max-width:150px" onchange="renderApplications(this.value, document.getElementById('appSearch').value)">
-      <option value="all">All Status</option>
-      <option value="pending">Pending</option>
-      <option value="reviewing">Reviewing</option>
-      <option value="approved">Approved</option>
-      <option value="rejected">Rejected</option>
-    </select>
-  </div>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Name</th><th>Email</th><th>Service</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody id="appListBody"><tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted)">Loading...</td></tr></tbody>
-    </table>
-  </div>
-</div>
-
 <!-- PANEL: EMAIL CENTER -->
 <div class="dash-panel" id="panel-emailCenter">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
-    <div class="panel-title" style="margin-bottom:0">📧 Email Center</div>
-    <button class="btn btn-primary" onclick="openModal('emailModal')" type="button">✉️ Compose Email</button>
+  <div class="panel-title">📧 Email Center</div>
+  <div class="req-section-card" style="padding:22px">
+    <h3 style="margin:0 0 8px">Email delivery is not configured</h3>
+    <p style="color:var(--gray);line-height:1.6;margin:0">The previous email history and delivery statistics were browser-local and did not prove that messages were delivered. Resend API credentials and a verified sender are not configured on the backend yet. Compose and delivery claims are disabled until provider setup and server-side sending are verified.</p>
   </div>
-  <div class="kpi-grid" style="margin-bottom:22px">
-    <div class="kpi"><span class="kpi-ico">📤</span><div class="kpi-val" id="emailSentCount">0</div><div class="kpi-lbl">Emails Sent</div></div>
-    <div class="kpi"><span class="kpi-ico">👥</span><div class="kpi-val" data-count="5">0</div><div class="kpi-lbl">Active Clients</div></div>
-    <div class="kpi"><span class="kpi-ico">📨</span><div class="kpi-val">100%</div><div class="kpi-lbl">Delivery Rate</div></div>
-    <div class="kpi"><span class="kpi-ico">📋</span><div class="kpi-val" id="templateCount">5</div><div class="kpi-lbl">Templates</div></div>
-  </div>
-  <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.92rem;margin-bottom:12px">📜 Email History</h3>
-  <div id="emailHistBody"><div style="text-align:center;padding:32px;color:var(--muted)">No emails sent yet. Click Compose Email to get started.</div></div>
 </div>
 
 <!-- PANEL: MARKETING CENTER -->
 <div class="dash-panel" id="panel-marketing">
   <div class="panel-title">🎯 Marketing Center</div>
-  <div class="mkt-tab-bar">
-    <button class="mkt-tab active" data-mkt="deals" onclick="showMktTab('deals')" type="button">⚡ Flash Deals</button>
-    <button class="mkt-tab" data-mkt="banners" onclick="showMktTab('banners')" type="button">🖼️ Promo Banners</button>
-    <button class="mkt-tab" data-mkt="ticker" onclick="showMktTab('ticker')" type="button">📢 Announcements</button>
-  </div>
-
-  <!-- Flash Deals -->
-  <div class="mkt-section active" id="mkt-deals">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
-      <div><h3 style="font-weight:700;font-size:0.95rem">⚡ Flash Deals</h3><p style="color:var(--gray);font-size:0.8rem">Active deals display automatically on the homepage with countdown timers.</p></div>
-      <button class="btn btn-primary btn-sm" onclick="openModal('flashDealModal')" type="button">+ New Deal</button>
-    </div>
-    <div id="dealsList"><div style="text-align:center;padding:24px;color:var(--muted)">No flash deals yet.</div></div>
-  </div>
-
-  <!-- Promo Banners -->
-  <div class="mkt-section" id="mkt-banners">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
-      <div><h3 style="font-weight:700;font-size:0.95rem">🖼️ Promo Banners</h3><p style="color:var(--gray);font-size:0.8rem">Multiple banners rotate automatically as a slideshow on the homepage.</p></div>
-      <button class="btn btn-primary btn-sm" onclick="openModal('bannerModal')" type="button">+ New Banner</button>
-    </div>
-    <div id="bannersList"><div style="text-align:center;padding:24px;color:var(--muted)">No banners yet.</div></div>
-  </div>
-
-  <!-- Announcements Ticker -->
-  <div class="mkt-section" id="mkt-ticker">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
-      <div><h3 style="font-weight:700;font-size:0.95rem">📢 Scrolling Announcements</h3><p style="color:var(--gray);font-size:0.8rem">Announcements roll continuously across the top of the website.</p></div>
-      <button class="btn btn-primary btn-sm" onclick="openModal('announceModal')" type="button">+ Add Announcement</button>
-    </div>
-    <div style="background:linear-gradient(135deg,#2563EB,#7C3AED);padding:10px 18px;border-radius:var(--r);overflow:hidden;white-space:nowrap;margin-bottom:16px">
-      <span style="color:#fff;font-size:0.82rem;font-weight:600">Live Preview: </span>
-      <span style="color:rgba(255,255,255,0.9);font-size:0.82rem">🔥 20% Discount on Website Development &nbsp;❖&nbsp; 🚀 Download Royal AI Today &nbsp;❖&nbsp; 💼 New Business Solutions Available</span>
-    </div>
-    <div id="announceList"></div>
+  <div class="req-section-card" style="padding:22px">
+    <h3 style="margin:0 0 8px">Campaign publishing is not connected to the backend</h3>
+    <p style="color:var(--gray);line-height:1.6;margin:0">The previous flash deals, banners and announcement editor stored records in local browser storage. That means they were not a reliable shared source of truth and could not guarantee publication to every visitor. The local-only editors and sample preview have been removed until shared campaign tables and publish controls are implemented.</p>
   </div>
 </div>
 
 <!-- SOCIAL MEDIA PANEL -->
 <div class="dash-panel" id="panel-social">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
-    <h2>📱 Social Media Links</h2>
-    <button class="btn btn-primary" onclick="saveSocialLinks()" type="button">💾 Save &amp; Go Live</button>
-  </div>
-  <p style="color:var(--gray);font-size:0.83rem;margin-bottom:20px">Enter your social media profile URLs. Changes apply to the live website instantly when you save.</p>
-  <div style="max-width:600px;background:var(--glass);border:1px solid var(--gborder);border-radius:16px;padding:20px">
-    <div id="socialLinksForm">
-      <div style="text-align:center;padding:20px;color:var(--gray)">Loading...</div>
-    </div>
-    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="saveSocialLinks()" type="button">💾 Save All Social Links</button>
+  <div class="panel-title">📱 Social Media Links</div>
+  <div class="req-section-card" style="padding:22px">
+    <h3 style="margin:0 0 8px">Social link management is not connected</h3>
+    <p style="color:var(--gray);line-height:1.6;margin:0">The previous Save &amp; Go Live action did not publish changes to a shared database or website configuration. Social link editing is disabled until a secure CMS setting is connected.</p>
   </div>
 </div>
 
@@ -8877,7 +8736,7 @@ function renderCRMStatsStrip(apps) {
   var active=apps.filter(function(a){return ['approved','paid','in_development','testing'].indexOf(a.status)>-1;}).length;
   var completed=apps.filter(function(a){return a.status==='completed';}).length;
   var totalRev=apps.reduce(function(sum,a){var amount=Number(a.estimatedTotal);return sum+(Number.isFinite(amount)?amount:0);},0);
-  var stats=[{ico:'👥',val:total,lbl:'Total Clients'},{ico:'⏳',val:pending,lbl:'Pending'},{ico:'🚀',val:active,lbl:'Active Projects'},{ico:'✅',val:completed,lbl:'Completed'},{ico:'💰',val:convertPrice(totalRev),lbl:'Pipeline Value'}];
+  var stats=[{ico:'📋',val:total,lbl:'Total Requests'},{ico:'⏳',val:pending,lbl:'Pending'},{ico:'🚀',val:active,lbl:'Active Projects'},{ico:'✅',val:completed,lbl:'Completed'},{ico:'💰',val:convertPrice(totalRev),lbl:'Pipeline Value'}];
   strip.textContent='';
   stats.forEach(function(stat){var card=document.createElement('div');card.className='crm-stat-card';var ico=document.createElement('div');ico.className='csv';ico.textContent=stat.ico;var val=document.createElement('div');val.className='cval';val.textContent=String(stat.val);var label=document.createElement('div');label.className='clbl';label.textContent=stat.lbl;card.appendChild(ico);card.appendChild(val);card.appendChild(label);strip.appendChild(card);});
 }
