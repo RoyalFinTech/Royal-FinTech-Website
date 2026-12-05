@@ -7548,6 +7548,7 @@ function openAnnounceModal() { try{openModal('announceModal');}catch(e){} }
 function closeSidebarMobile() {
   var s=document.getElementById('admSidebar'); if(s) s.classList.remove('open');
   var ov=document.getElementById('sidebarOverlay'); if(ov) ov.style.display='none';
+  var toggle=document.getElementById('rftAdminMenuToggle'); if(toggle) toggle.setAttribute('aria-expanded','false');
 }
 
 
