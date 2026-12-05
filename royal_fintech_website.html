@@ -4106,7 +4106,7 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
     </div>
     <!-- Logo Upload -->
     <div class="req-field">
-      <label>Upload Your Logo or Brand Files <span style="color:var(--gray);font-size:0.72rem">(Optional — PNG, JPG, SVG, PDF, ZIP, AI, EPS)</span></label>
+      <label>Select Your Logo or Brand Files <span style="color:var(--gray);font-size:0.72rem">(Optional — file contents are not uploaded yet)</span></label>
       <div id="rqLogoDropzone" onclick="document.getElementById('rqLogoFile').click()"
         style="border:2px dashed var(--gborder);border-radius:14px;padding:24px;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--glass)"
         ondragover="event.preventDefault();this.style.borderColor='var(--blue)'"
@@ -4114,7 +4114,8 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
         ondrop="handleRqLogoDrop(event)">
         <div style="font-size:2rem;margin-bottom:8px">🎨</div>
         <div style="font-weight:600;font-size:0.88rem;margin-bottom:4px">Click or drag files here</div>
-        <div style="font-size:0.75rem;color:var(--gray)">PNG · JPG · SVG · PDF · ZIP · AI · EPS (max 10MB each)</div>
+        <div style="font-size:0.75rem;color:var(--gray)">PNG · JPG · SVG · PDF · ZIP · AI · EPS</div>
+        <div style="font-size:0.72rem;color:#b45309;margin-top:7px">Only file names are recorded with the request. Send the actual files separately by email or WhatsApp.</div>
       </div>
       <input type="file" id="rqLogoFile" multiple accept=".png,.jpg,.jpeg,.svg,.pdf,.zip,.ai,.eps" style="display:none" onchange="handleRqLogoUpload(this)">
       <div id="rqLogoPreview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
