@@ -4644,9 +4644,28 @@ function updateOverviewWidgets(stats) {
       <!-- WEBSITE CONTROL -->
       <div class="dash-panel" id="panel-website">
         <div class="panel-title">🌐 Website Control Panel</div>
-        <div class="req-section-card" style="padding:22px">
-          <h3 style="margin:0 0 8px">Content management is not connected to a shared backend</h3>
-          <p style="color:var(--gray);line-height:1.6;margin:0">The previous editor cards only displayed success messages; they did not save homepage, product, service, SEO or content changes. Those placeholder controls have been removed. A real CMS needs database-backed content records, media storage, validation and publish history.</p>
+        <div class="req-section-card" style="padding:20px;margin-bottom:14px">
+          <h3>Shared website content</h3>
+          <p style="color:var(--gray)">Create and edit pages, homepage sections, services, products, SEO and announcements. Drafts remain private until published.</p>
+          <div id="rftCmsStatus" role="status" aria-live="polite" style="margin:10px 0;color:var(--muted)">Sign in with an authorized administrator account.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+            <label>Content key<input id="rftCmsKey" class="form-input" maxlength="120" placeholder="homepage.hero"></label>
+            <label>Type<select id="rftCmsType" class="form-input"><option value="page">Page</option><option value="section">Homepage section</option><option value="service">Service</option><option value="product">Product</option><option value="seo">SEO</option><option value="announcement">Announcement</option></select></label>
+            <label>Locale<input id="rftCmsLocale" class="form-input" maxlength="12" value="en"></label>
+            <label>Title<input id="rftCmsTitle" class="form-input" maxlength="240"></label>
+            <label>Slug<input id="rftCmsSlug" class="form-input" maxlength="180"></label>
+          </div>
+          <label style="display:block;margin-top:10px">Content JSON<textarea id="rftCmsJson" class="form-input" rows="8" style="width:100%;font-family:monospace">{}</textarea></label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-primary" type="button" onclick="rftCmsSave()">Save draft</button><button class="btn btn-outline" id="rftCmsPublishBtn" type="button" onclick="rftCmsPublish()" disabled>Publish selected draft</button><button class="btn btn-outline" type="button" onclick="rftCmsNew()">New content</button><button class="btn btn-outline" type="button" onclick="rftCmsRefresh()">Refresh</button></div>
+          <p style="color:var(--muted);font-size:.82rem;margin-top:10px">Publishing records a versioned snapshot. Public rendering bindings will be connected in the next frontend integration pass.</p>
+        </div>
+        <div class="req-section-card" style="padding:20px;margin-bottom:14px"><h3>Saved content</h3><div id="rftCmsList" style="display:grid;gap:8px">Loading CMS records…</div></div>
+        <div class="req-section-card" style="padding:20px">
+          <h3>Company profile and public links</h3>
+          <p style="color:var(--gray)">Manage official company details and social destinations as a shared setting.</p>
+          <label style="display:block">Company profile JSON<textarea id="rftCmsCompanyJson" class="form-input" rows="7" style="width:100%;font-family:monospace">{"name":"Royal FinTech Company","email":"royalfintechcompany@gmail.com","phone":"+220 4071510","address":"98M4+25R Royal Africa Holdings, OIC Rd, Old Yundum, The Gambia","website":"https://royalfintech.github.io"}</textarea></label>
+          <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="rftCmsCompanyPublic" checked> Publicly readable setting</label>
+          <button class="btn btn-primary" type="button" onclick="rftCmsSaveCompany()">Save company profile</button>
         </div>
       </div>
 
@@ -9144,6 +9163,8 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 </script>
 <script src="supabase/app-requests-client.js"></script>
+<script src="supabase/cms-client.js"></script>
+<script src="supabase/cms-admin.js"></script>
 <script id="rft-request-flow-qa">
 (function () {
   function val(id) { var el = document.getElementById(id); return el ? el.value : ''; }
