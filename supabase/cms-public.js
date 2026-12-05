@@ -8,9 +8,10 @@ function applyHero(item){
  var c=item.content||{},root=node("#hero");if(!root)return;
  var badge=node(".hero-badge",root),title=node(".hero-title",root),sub=node(".hero-sub",root);
  setText(badge,c.badge||"");
- if(title&&(c.title||c.highlight||c.ending)){
+ var heading=txt(c.title,item.title||"");
+ if(title&&(heading||c.highlight||c.ending)){
   title.replaceChildren();
-  if(c.title){title.appendChild(document.createTextNode(c.title));}
+  if(heading){title.appendChild(document.createTextNode(heading));}
   if(c.highlight){title.appendChild(document.createElement("br"));var hi=document.createElement("span");hi.className="hi";hi.textContent=c.highlight;title.appendChild(hi);}
   if(c.ending){title.appendChild(document.createElement("br"));var go=document.createElement("span");go.className="go";go.textContent=c.ending;title.appendChild(go);}
  }
