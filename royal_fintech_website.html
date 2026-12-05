@@ -4504,12 +4504,15 @@ function updateOverviewWidgets(stats) {
           <input class="adm-search" id="clientSearch" placeholder="🔍 Search by name, email, phone, project..." oninput="filterClients()" style="flex:1;min-width:200px">
           <select class="adm-search" id="clientStatusFilter" style="max-width:140px" onchange="filterClients()">
             <option value="">All Status</option>
-            <option value="pending">Pending</option>
+            <option value="new">New</option>
             <option value="reviewing">Reviewing</option>
+            <option value="needs_information">Needs Information</option>
+            <option value="quoted">Quoted</option>
             <option value="approved">Approved</option>
-            <option value="in_development">In Development</option>
+            <option value="in_progress">In Progress</option>
             <option value="completed">Completed</option>
-            <option value="rejected">Rejected</option>
+            <option value="declined">Declined</option>
+            <option value="archived">Archived</option>
           </select>
           <select class="adm-search" id="clientCountryFilter" style="max-width:130px" onchange="filterClients()">
             <option value="">All Countries</option>
@@ -8611,16 +8614,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // ── STATUS CONFIG ─────────────────────────────────────────────
 var CRM_STATUSES = [
-  { id:'pending',          label:'Pending',          class:'st-pending' },
-  { id:'reviewing',        label:'Reviewing',         class:'st-reviewing' },
-  { id:'approved',         label:'Approved',          class:'st-approved' },
-  { id:'awaiting_payment', label:'Awaiting Payment',  class:'st-awaiting_payment' },
-  { id:'paid',             label:'Paid',              class:'st-paid' },
-  { id:'in_development',   label:'In Development',    class:'st-in_development' },
-  { id:'testing',          label:'Testing / QA',      class:'st-testing' },
-  { id:'completed',        label:'Completed',         class:'st-completed' },
-  { id:'rejected',         label:'Rejected',          class:'st-rejected' },
-  { id:'closed',           label:'Closed',            class:'st-closed' },
+  { id:'new',               label:'New',               class:'st-pending' },
+  { id:'reviewing',         label:'Reviewing',         class:'st-reviewing' },
+  { id:'needs_information', label:'Needs Information', class:'st-awaiting_payment' },
+  { id:'quoted',            label:'Quoted',            class:'st-awaiting_payment' },
+  { id:'approved',          label:'Approved',          class:'st-approved' },
+  { id:'in_progress',       label:'In Progress',       class:'st-in_development' },
+  { id:'completed',         label:'Completed',         class:'st-completed' },
+  { id:'declined',          label:'Declined',          class:'st-rejected' },
+  { id:'archived',          label:'Archived',          class:'st-closed' }
 ];
 
 // ── HELPERS ───────────────────────────────────────────────────
@@ -8643,9 +8645,9 @@ function formatDateShort(dateStr) {
 }
 
 function completionPct(statusId) {
-  var pcts = { pending:5, reviewing:15, approved:25, awaiting_payment:35,
-    paid:45, in_development:65, testing:85, completed:100, rejected:0, closed:100 };
-  return pcts[statusId] || 5;
+  var pcts = { new:5, reviewing:15, needs_information:15, quoted:20, approved:25,
+    in_progress:65, completed:100, declined:0, archived:100 };
+  return Object.prototype.hasOwnProperty.call(pcts,statusId) ? pcts[statusId] : 5;
 }
 
 // ── CRM DATA HELPERS ──────────────────────────────────────────
@@ -8738,11 +8740,10 @@ function filterClients() { renderClientTable(); }
 function renderCRMStatsStrip(apps) {
   var strip=document.getElementById('crmStatsStrip');if(!strip)return;
   apps=Array.isArray(apps)?apps.filter(function(a){return a&&typeof a==='object';}):[];
-  var total=apps.length,pending=apps.filter(function(a){return a.status==='pending';}).length;
-  var active=apps.filter(function(a){return ['approved','paid','in_development','testing'].indexOf(a.status)>-1;}).length;
+  var total=apps.length,pending=apps.filter(function(a){return ['new','reviewing','needs_information'].indexOf(a.status)>-1;}).length;
+  var active=apps.filter(function(a){return ['approved','in_progress'].indexOf(a.status)>-1;}).length;
   var completed=apps.filter(function(a){return a.status==='completed';}).length;
-  var totalRev=apps.reduce(function(sum,a){var amount=Number(a.estimatedTotal);return sum+(Number.isFinite(amount)?amount:0);},0);
-  var stats=[{ico:'📋',val:total,lbl:'Total Requests'},{ico:'⏳',val:pending,lbl:'Pending'},{ico:'🚀',val:active,lbl:'Active Projects'},{ico:'✅',val:completed,lbl:'Completed'},{ico:'💰',val:convertPrice(totalRev),lbl:'Pipeline Value'}];
+  var stats=[{ico:'📋',val:total,lbl:'Total Requests'},{ico:'⏳',val:pending,lbl:'Awaiting Review'},{ico:'🚀',val:active,lbl:'Active Projects'},{ico:'✅',val:completed,lbl:'Completed'}];
   strip.textContent='';
   stats.forEach(function(stat){var card=document.createElement('div');card.className='crm-stat-card';var ico=document.createElement('div');ico.className='csv';ico.textContent=stat.ico;var val=document.createElement('div');val.className='cval';val.textContent=String(stat.val);var label=document.createElement('div');label.className='clbl';label.textContent=stat.lbl;card.appendChild(ico);card.appendChild(val);card.appendChild(label);strip.appendChild(card);});
 }
@@ -9084,37 +9085,34 @@ function buildStatusTab(app, appId) {
   return tc;
 }
 
-function updateClientStatus(appId, newStatus) {
-  var id = Number(appId);
-  if (!Number.isFinite(id) || id <= 0) return;
-  var allowedStatuses = Array.isArray(CRM_STATUSES) ? CRM_STATUSES.map(function(s) { return String(s.id); }) : [];
-  newStatus = String(newStatus || '');
-  if (allowedStatuses.indexOf(newStatus) < 0) { showToast('Invalid client status.', 'error'); return; }
-  var raw = DB.get('applications');
-  var apps = Array.isArray(raw) ? raw : [];
-  var oldStatus = '', found = false;
-  apps = apps.map(function(a) {
-    if (a && Number(a.id) === id) { oldStatus = String(a.status || 'pending'); a.status = newStatus; found = true; }
-    return a;
-  });
-  if (!found) { showToast('Client record could not be found.', 'error'); return; }
-  DB.set('applications', apps);
-  var note = '';
-  var noteEl = document.getElementById('statusNote_' + id);
-  if (noteEl && typeof noteEl.value === 'string' && noteEl.value.trim()) { note = noteEl.value.trim().slice(0,2000); noteEl.value = ''; }
-  var oldLabel = getCRMStatusObj(oldStatus).label;
-  var newLabel = getCRMStatusObj(newStatus).label;
-  addCRMTimeline(id, '🔄 Status changed', oldLabel + ' → ' + newLabel + (note ? ': ' + note : ''));
-  if (note) {
-    var rec = getCRMRecord(id);
-    rec.notes = Array.isArray(rec.notes) ? rec.notes : [];
-    rec.notes.unshift({ id:Date.now(), text:'[Status Update] ' + oldLabel + ' → ' + newLabel + ': ' + note, date:new Date().toISOString() });
-    saveCRMRecord(id, rec);
+async function updateClientStatus(appId, newStatus) {
+  var id=Number(appId);
+  if(!Number.isFinite(id)||id<=0)return;
+  var allowedStatuses=Array.isArray(CRM_STATUSES)?CRM_STATUSES.map(function(s){return String(s.id);}):[];
+  newStatus=String(newStatus||'');
+  if(allowedStatuses.indexOf(newStatus)<0){showToast('Invalid request status.','error');return;}
+  var apps=DB.get('applications');
+  if(!Array.isArray(apps))apps=[];
+  var app=apps.find(function(item){return item&&Number(item.id)===id;});
+  if(!app||!app.serverId){showToast('This lead is not linked to a central Supabase request. Refresh the Leads panel.','error');return;}
+  var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+  if(!token||!window.RFAppRequests){showToast('A valid Supabase administrator session is required.','error');return;}
+  var noteEl=document.getElementById('statusNote_'+id);
+  var note=noteEl&&typeof noteEl.value==='string'?noteEl.value.trim().slice(0,2000):'';
+  var oldStatus=String(app.status||'new'),newLabel=getCRMStatusObj(newStatus).label;
+  try{
+    await window.RFAppRequests.update({accessToken:token,id:app.serverId,status:newStatus,admin_notes:note||app.adminNotes||''});
+    if(note&&noteEl)noteEl.value='';
+    app.status=newStatus;if(note)app.adminNotes=note;
+    DB.set('applications',apps);
+    await window.refreshSupabaseRequests();
+    try{await window.refreshDashboardOverview();}catch(e){}
+    showToast('Central request status updated to '+newLabel+'.','success');
+    renderCRMFullProfile(id);
+  }catch(error){
+    console.error('[Royal FinTech] CRM status update failed:',error);
+    showToast(error.message||'Could not update the central request.','error');
   }
-  showToast('Status updated to ' + newLabel, 'success');
-  try { addAuditLog('🔄','action','Status: '+oldLabel+' → '+newLabel+' for application #'+id); } catch(e) {}
-  try { updateOverviewWidgets(); } catch(e) {}
-  renderCRMFullProfile(id);
 }
 
 // ── HELPER: field HTML ────────────────────────────────────────
@@ -9734,7 +9732,7 @@ document.addEventListener('DOMContentLoaded', function() {
         desc:r.project_summary||'',country:r.country||'',types:[r.project_type||'Custom'],
         platforms:r.target_platforms||[],features:r.requested_features||[],budget:r.budget_min==null?'Flexible':String(r.budget_min)+'–'+String(r.budget_max||'open')+' '+(r.budget_currency||''),
         timeline:r.timeline||'To be discussed',currency:r.budget_currency||r.preferred_currency||'USD',
-        status:r.status==='new'?'pending':r.status==='declined'?'rejected':r.status,
+        status:r.status,
         date:r.created_at,adminNotes:r.admin_notes||'',deliveryStatus:'server-confirmed'
       };});
       try{DB.set('applications',mapped);}catch(e){}
