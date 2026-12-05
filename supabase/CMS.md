@@ -31,8 +31,9 @@ The API is deliberately server-mediated. CMS tables have RLS enabled, with no di
 - The Website Control editor can save drafts, publish selected records, list saved records, and save the company profile setting.
 - Public API reads published records and public settings only.
 - Public homepage hydration now reads published records and public settings on page load. Supported mappings are `homepage.hero` (type `section`), individual `service` records, individual `product` records, `announcement` records, `site.seo` / `homepage.seo` records, and the public `company.profile` setting.
+- Marketing Center now creates and manages campaign drafts using `announcement` records with `placement: ticker`, `message`, `start_at` and `end_at`. Public ticker rendering checks the active date window and only displays published campaigns.
 - Empty CMS results deliberately leave the existing branded website content and existing product catalogue untouched. CMS content is applied with DOM text APIs rather than injecting administrator JSON as HTML.
-- The Website Control list now exposes Publish, Unpublish, Archive and publication History actions according to record state.
+- The Website Control list now exposes Publish, Unpublish, Archive and publication History actions according to record state. Marketing Center has its own campaign library and lifecycle controls.
 - CMS scripts are included in the JavaScript validation workflow and the frontend smoke test checks the public hydration wiring and admin lifecycle controls.
 - Still required: authenticated browser E2E for create/edit/publish/unpublish/archive/settings; actual public browser verification with a real published record; real media upload verification; Render deploy/browser smoke tests; and leaked-password protection configuration before production release.
 - Do not insert placeholder/demo company or content records during testing.
