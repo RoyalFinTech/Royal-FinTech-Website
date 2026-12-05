@@ -60,8 +60,9 @@ function applySeo(item){
 }
 function applyAnnouncements(items){
  var bar=node("#tickerBar"),inner=node("#tickerInner");if(!bar||!inner||!items.length)return;
- var messages=items.map(function(x){var c=x.content||{};return txt(c.message||c.text,x.title||"");}).filter(Boolean);
- if(messages.length){inner.textContent=messages.join("  •  ");bar.style.display="";}
+ var now=Date.now(),messages=items.filter(function(item){var c=item.content||{};if(c.placement&&c.placement!=="ticker")return false;if(c.active===false)return false;var start=c.start_at?new Date(c.start_at).getTime():0,end=c.end_at?new Date(c.end_at).getTime():Infinity;return (!start||start<=now)&&(!end||end>=now);}).map(function(item){var c=item.content||{};return txt(c.message||c.text,item.title||"");}).filter(Boolean);
+ if(messages.length){inner.replaceChildren();messages.concat(messages).forEach(function(message){var span=document.createElement("span");span.className="ticker-item";span.textContent=message;inner.appendChild(span);});bar.classList.add("active");}
+ else{bar.classList.remove("active");inner.replaceChildren();}
 }
 async function hydrate(){
  if(!window.RFCMS||typeof window.RFCMS.publicContent!=="function")return;
