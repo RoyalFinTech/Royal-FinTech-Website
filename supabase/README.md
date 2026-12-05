@@ -12,7 +12,7 @@
 - Push worker: `royal-fintech-push-sw.js` at repository root
 
 Last verified against the connected production project on 5 December 2026:
-- `app-requests`: ACTIVE, version 6
+- `app-requests`: ACTIVE, version 7
 - `admin-push`: ACTIVE, version 4
 - Render website service: LIVE
 - Existing primary admin account `royalfintech1@gmail.com`: confirmed in Supabase Auth with administrator app metadata.
@@ -56,7 +56,7 @@ The public contact form calls:
 
 The contact message is stored in `app_requests` with `source = contact`, and an audit event plus administrator notification are created. The administrator Messages panel retrieves only contact-source records from the server. A successful form state is shown only after the server returns a request number.
 
-The contact form currently records contact details and the message text. File attachments are not uploaded. Public submission rate limiting and a CAPTCHA/Turnstile verification remain security hardening tasks; the existing honeypot is only a basic spam control.
+The contact form currently records contact details and the message text. File attachments are not uploaded. Public project/contact submissions are limited to fewer than three records per email address in a rolling 10-minute window. Both forms also send a hidden honeypot field. IP-level rate limiting and CAPTCHA/Turnstile verification remain additional hardening tasks.
 
 ## Administrator dashboard data sources
 
@@ -96,7 +96,7 @@ The overview's service health panel reports only what the request API can verify
 
 - GitHub Actions on commit `3de293879916a7f76d164754beaf2086b28f6f84`: JavaScript validation and frontend smoke test passed. Later CRM status/cache changes still require a fresh run.
 - Render deployment for commit `3de293879916a7f76d164754beaf2086b28f6f84`: LIVE. Later commits are deploying automatically and must be rechecked before declaring the newest revision live.
-- The source-level smoke test is not a real browser end-to-end test.
+- The source-level smoke test is not a real browser end-to-end test. The current Edge Function source files under `supabase/functions/` are synced from production versions 7 and 4.
 - A real public project submission followed by admin retrieval, status update, audit verification and contact-form test still needs to be completed in a browser.
 - Add exact production migration SQL to the repository after exporting it from the authoritative migration source.
 - Configure Resend and VAPID, then verify actual email and push delivery.
