@@ -1,11 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SITE_ORIGIN = Deno.env.get("SITE_ORIGIN") ?? "https://royalfintech.github.io";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://royalfintech.github.io", "https://royalfintechwebsite.onrender.com"]);
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Vary": "Origin" };
-const db = () => createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+const db = () => createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
 function response(body: unknown, status = 200, origin: string | null = null) {
   const headers = new Headers(JSON_HEADERS);
   if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
@@ -30,7 +30,7 @@ Deno.serve(async (req: Request) => {
   if (!["GET", "POST", "PATCH"].includes(req.method)) return response({ error: "Method not allowed" }, 405, origin);
   if (origin && !ALLOWED_ORIGINS.has(origin)) return response({ error: "Origin not allowed" }, 403, origin);
   if (Number(req.headers.get("content-length") ?? "0") > 200_000) return response({ error: "Request too large" }, 413, origin);
-  if (!URL || !SERVICE) return response({ error: "CMS service is not configured" }, 503, origin);
+  if (!SUPABASE_URL || !SERVICE) return response({ error: "CMS service is not configured" }, 503, origin);
   const client = db();
   const url = new URL(req.url);
   const action = url.searchParams.get("action") ?? "";
