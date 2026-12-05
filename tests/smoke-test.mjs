@@ -4,6 +4,10 @@ import { resolve } from 'node:path';
 
 const htmlPath = resolve(process.cwd(), 'royal_fintech_website.html');
 const html = readFileSync(htmlPath, 'utf8');
+const apiClient = readFileSync(resolve(process.cwd(), 'supabase/app-requests-client.js'), 'utf8');
+const pushWorker = readFileSync(resolve(process.cwd(), 'royal-fintech-push-sw.js'), 'utf8');
+const cmsPublic = readFileSync(resolve(process.cwd(), 'supabase/cms-public.js'), 'utf8');
+const cmsAdmin = readFileSync(resolve(process.cwd(), 'supabase/cms-admin.js'), 'utf8');
 const passed = [];
 function check(name, fn) {
   fn();
@@ -19,6 +23,24 @@ check('primary HTML is present and non-empty', () => {
   assert.match(html, /<\/html>\s*$/i);
 });
 
+check('admin dashboard uses live Supabase data and a compact mobile header', () => {
+  assert.match(html, /id="rftAdminTopbar"/);
+  assert.match(html, /id="rftAdminMenuToggle"/);
+  assert.match(html, /class="adm-sidebar-footer"/);
+  assert.match(html, /@media\(max-width:768px\)[\s\S]{0,800}#rftAdminTopbar \.rft-admin-desktop-action[^}]*display:none/);
+  assert.match(html, /id="rftLiveStatsGrid"/);
+  assert.match(html, /function updateOverviewWidgets\(stats\)/);
+  assert.match(html, /window\.RFT_DASHBOARD_STATS/);
+  assert.match(html, /RFAppRequests\.stats\(token\)/);
+  assert.match(html, /RFAppRequests\.submitContact/);
+  assert.match(html, /RFAppRequests\.submit\(/);
+  const adminStart = html.indexOf('id="adminDash"');
+  assert.ok(adminStart >= 0, 'Admin dashboard root missing');
+  const admin = html.slice(adminStart);
+  assert.doesNotMatch(admin, /data-count="12450"|data-count="89"|\$48K|\$8\.2K|12,450|99\.9% uptime|Lamin J\.|Fatou D\./,
+    'Known fabricated dashboard figures or sample customer rows remain');
+});
+
 check('all inline JavaScript compiles', () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map((match, index) => ({ source: match[1], index: index + 1 }))
@@ -30,6 +52,45 @@ check('all inline JavaScript compiles', () => {
       `Inline script #${script.index} failed syntax compilation`
     );
   }
+});
+
+check('Supabase browser helper registers the root-hosted push worker at the GitHub Pages project scope', () => {
+  assert.match(apiClient, /serviceWorkerPath:\s*\(window\.location\.hostname === "royalfintech\.github\.io" \? "\/Royal-FinTech-Website\/" : "\/"\) \+ "royal-fintech-push-sw\.js"/);
+  assert.match(apiClient, /serviceWorkerScope:\s*window\.location\.hostname === "royalfintech\.github\.io" \? "\/Royal-FinTech-Website\/" : "\/"/);
+  assert.match(apiClient, /serviceWorkerPath:[\s\S]*?royal-fintech-push-sw\.js/);
+  assert.match(apiClient, /serviceWorkerScope:[\s\S]*?\//);
+  assert.match(apiClient, /navigator\.serviceWorker\.register\(CONFIG\.serviceWorkerPath,\s*\{\s*scope:\s*CONFIG\.serviceWorkerScope\s*\}\)/);
+  assert.match(pushWorker, /self\.addEventListener\("push"/);
+  assert.match(pushWorker, /self\.addEventListener\("notificationclick"/);
+  assert.doesNotMatch(apiClient, /SERVICE_ROLE_KEY|service_role/i, 'Service-role credentials must never appear in browser code');
+});
+
+check('public CMS hydration is wired without replacing the existing website when CMS is empty', () => {
+  assert.match(html, /<script src="supabase\/cms-public\.js"><\/script>/);
+  assert.match(html, /window\._RFT_CMS_PRODUCTS \|\| window\._RFT_DEFAULT_PRODUCTS/);
+  assert.match(cmsPublic, /RFCMS\.publicContent/);
+  assert.match(cmsPublic, /RFCMS\.publicSettings/);
+  assert.match(cmsPublic, /content_type==="service"/);
+  assert.match(cmsPublic, /content_type==="product"/);
+  assert.match(cmsPublic, /company\.profile/);
+  assert.match(cmsPublic, /site\.seo|homepage\.seo/);
+  assert.match(cmsPublic, /keeping existing website content/);
+  assert.match(cmsAdmin, /Unpublish/);
+  assert.match(cmsAdmin, /Archive/);
+  assert.match(cmsAdmin, /Publication history/);
+});
+
+check('Marketing Center uses shared CMS campaign drafts and scheduled public announcements', () => {
+  assert.match(html, /id="rftCampaignKey"/);
+  assert.match(html, /id="rftCampaignStart"/);
+  assert.match(html, /id="rftCampaignEnd"/);
+  assert.match(html, /rftMarketingCampaignSave\(\)/);
+  assert.match(cmsAdmin, /content_type:"announcement"/);
+  assert.match(cmsAdmin, /RFCMS\.publish/);
+  assert.match(cmsAdmin, /RFCMS\.unpublish/);
+  assert.match(cmsPublic, /c\.start_at/);
+  assert.match(cmsPublic, /c\.end_at/);
+  assert.match(cmsPublic, /bar\.classList\.add\("active"\)/);
 });
 
 check('official logo source and primary branding references exist', () => {
