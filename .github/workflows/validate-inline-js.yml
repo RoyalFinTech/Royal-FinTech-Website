@@ -67,4 +67,7 @@ jobs:
           print("All inline JavaScript blocks passed syntax checks.")
           PY
           node --check supabase/app-requests-client.js
+          node --check supabase/cms-client.js
+          node --check supabase/cms-public.js
+          node --check supabase/cms-admin.js
           node --check royal-fintech-push-sw.js
