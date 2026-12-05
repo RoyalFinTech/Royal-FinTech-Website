@@ -7405,43 +7405,6 @@ document.addEventListener('click', function(e) {
   }
 });
 
-// ---- CONNECT FORM SUBMISSIONS TO APPLICATION DB ----
-// Override request form submit to save to DB
-var _origReqForm = document.getElementById('reqForm');
-if (_origReqForm) {
-  _origReqForm.addEventListener('submit', function(e) {
-    // Only run if not already handled
-    var name = (document.getElementById('rName')||{}).value || '';
-    var email = (document.getElementById('rEmail')||{}).value || '';
-    var phone = (document.getElementById('rPhone')||{}).value || '';
-    var country = (document.getElementById('rCountry')||{}).value || '';
-    var service = Array.from(document.querySelectorAll('.plat-inp:checked')).map(function(c) {
-      return c.nextElementSibling ? c.nextElementSibling.textContent.trim() : '';
-    }).filter(Boolean).join(', ') || 'General Inquiry';
-    var budget = (document.getElementById('rBudget')||{}).value || '';
-    var timeline = (document.getElementById('rTimeline')||{}).value || '';
-    var features = (document.getElementById('rFeatures')||{}).value || '';
-    var integrations = (document.getElementById('rInteg')||{}).value || '';
-    var desc = (document.getElementById('rDesc')||{}).value || '';
-    if (name && email) {
-      var app = {
-        name: name, email: email, phone: phone, country: country,
-        service: service, budget: budget, timeline: timeline,
-        features: features, integrations: integrations,
-        description: desc, status: 'pending',
-        date: new Date().toISOString(), files: []
-      };
-      DB.push('applications', app);
-      updateAppStats();
-      // Show admin notification
-      pushNotif('📱 New Application', name + ' applied for ' + service, '📱');
-      pushAdminNotif('📱 New Application', name + ' · ' + service + ' · ' + new Date().toLocaleTimeString());
-      showPopupNotif('🔔 New Application Received', 'Applicant: ' + name + '\nService: ' + service, '🔔');
-      addAuditLog('📋', 'action', 'New application from ' + name + ' for ' + service);
-    }
-  });
-}
-
 // ---- INIT ALL NEW FEATURES ----
 
 // ============================================================
@@ -8282,114 +8245,11 @@ function buildQuotation() {
 }
 
 async function submitProjectRequest() {
-  var getName = function(id) { var el=document.getElementById(id); return el?el.value:''; };
-  var name=getName('rqName').trim(), email=getName('rqEmail').trim();
-  var phoneCode=getName('rqPhoneCode'), phoneNumber=getName('rqPhone').trim();
-  var phone=phoneCode+' '+phoneNumber;
-  var proj=getName('rqProjectName').trim(), desc=getName('rqDesc').trim();
-  var countryEl=document.getElementById('rqCountry');
-  var country=countryEl?countryEl.options[countryEl.selectedIndex].text:'';
-  var companyVal=getName('rqCompany').trim();
-  var budgetEl=document.getElementById('rqBudget');
-  var budgetTxt=budgetEl?budgetEl.options[budgetEl.selectedIndex].text:'Flexible — discuss with Royal FinTech';
-  var timelineEl=document.getElementById('rqTimeline');
-  var timelineTxt=timelineEl?timelineEl.options[timelineEl.selectedIndex].text:'To be discussed';
-  var quotNum=window._rqQuotNum||('RFT-'+new Date().getFullYear()+'-'+Math.floor(Math.random()*90000+10000));
-  var refNum='REF-'+Date.now().toString(36).toUpperCase();
-  var total=window._rqTotal||0;
-  var typeNames=[], featureNames=[];
-  try {[APP_TYPES_BUSINESS,APP_TYPES_PERSONAL,APP_TYPES_PLATFORM].forEach(function(g){(g||[]).forEach(function(t){if(rqSelectedTypes.indexOf(t.id)>-1)typeNames.push(t.name);});});}catch(e){}
-  try {(FEATURES_LIST||[]).forEach(function(f){if(rqSelectedFeatures.indexOf(f.id)>-1)featureNames.push(f.name);});}catch(e){}
-  var filesInput=document.getElementById('rqLogoFile');
-  var fileNames=filesInput&&filesInput.files?Array.from(filesInput.files).map(function(f){return f.name;}):[];
-  var app={
-    id:Date.now(),quotNum:quotNum,refNum:refNum,name:name,email:email,phone:phone,company:companyVal,
-    projectName:proj,desc:desc,country:country,types:typeNames,platforms:rqSelectedPlatforms.slice(),
-    features:featureNames,budget:budgetTxt,timeline:timelineTxt,estimatedTotal:total,currency:currentCurrency,
-    status:'pending',date:new Date().toISOString(),notes:''
-  };
-  var submitButton=document.querySelector('#reqStep4 button[onclick*="submitProjectRequest"], #reqStep4 button[type="submit"]');
-  if(submitButton){submitButton.disabled=true;submitButton.dataset.originalText=submitButton.textContent;submitButton.textContent='Sending securely…';}
-  var delivery='local-only',serverReceipt=null,deliveryError=null;
-  try {
-    if(!window.RFAppRequests||typeof window.RFAppRequests.submit!=='function') throw new Error('The secure request service is not loaded yet.');
-    var result=await window.RFAppRequests.submit({
-      full_name:name,email:email,phone_country_code:phoneCode,phone_number:phoneNumber,country:country,
-      company_name:companyVal,preferred_language:getName('rqLang')||'en',preferred_currency:currentCurrency,
-      project_type:typeNames.join(', ')||'Custom app or website',project_name:proj,
-      project_summary:desc.length>=10?desc:(('Project: '+proj+'. '+desc).trim()),
-      target_platforms:rqSelectedPlatforms.slice(),requested_features:featureNames,
-      timeline:timelineTxt,budget_currency:currentCurrency,budget_flexible:true,
-      budget_min:null,budget_max:null,integrations:[],reference_urls:[],
-      additional_details:{selected_type_ids:rqSelectedTypes.slice(),selected_feature_ids:rqSelectedFeatures.slice(),
-        estimated_quote_display:convertPrice(total),selected_files:fileNames,quotation_reference:quotNum,customer_reference:refNum,
-        budget_selection:budgetTxt,requested_timeline:timelineTxt},
-      contact_method:'Email / WhatsApp'
-    });
-    var savedRequest=result&&result.request&&typeof result.request==='object'?result.request:result;
-    if(!result||result.ok===false||result.success===false||!savedRequest||savedRequest.request_number==null) throw new Error('The server did not confirm that the request was saved.');
-    delivery='server-confirmed';
-    serverReceipt=savedRequest;
-    app.serverId=savedRequest.id||'';
-    app.requestNumber=String(savedRequest.request_number);
-    app.status=savedRequest.status||'new';
-    app.date=savedRequest.created_at||app.date;
-    try{DB.push('applications',app);}catch(cacheError){}
-  } catch(err) {
-    deliveryError=err;
-    console.error('[Royal FinTech] Supabase request submission failed:',err);
-    try{DB.push('applications',Object.assign({},app,{deliveryStatus:'local-only'}));}catch(cacheError){}
+  if (!window.RFAppRequests || typeof window.RFAppRequests.submit !== 'function') {
+    showToast('Secure project request service is unavailable. Refresh the page and try again.', 'error');
+    return;
   }
-  var receipt=document.getElementById('receiptCard');
-  if(receipt){
-    var rows=[
-      ['Request ID',delivery==='server-confirmed'?'RFT-'+serverReceipt.request_number:refNum],
-      ['Customer',name],['Company',companyVal||'—'],['Email',email],['Phone',phone],['Country',country],
-      ['Project',proj],['Project type',typeNames.join(', ')||'Custom'],
-      ['Platforms',rqSelectedPlatforms.join(', ')||'Web'],['Features',featureNames.join(', ')||'None'],
-      ['Budget preference',budgetTxt],['Timeline',timelineTxt],['Language',getName('rqLang')||'English'],
-      ['Currency',currentCurrency],['Attachments',fileNames.join(', ')||'None']
-    ];
-    receipt.innerHTML='<div class="receipt-logo-wrap"><div style="font-weight:800;font-size:1.1rem;color:var(--blue)">Royal FinTech Company</div><div style="font-size:.72rem;color:var(--gray)">OIC Road, Old Yundum, The Gambia</div></div><div style="border-top:2px dashed var(--gborder);margin:10px 0"></div>'+
-      rows.map(function(row){return '<div class="receipt-row"><span>'+esc(row[0])+'</span><span style="text-align:right;max-width:65%">'+esc(String(row[1]||'—'))+'</span></div>';}).join('')+
-      '<div class="receipt-total"><span>Preliminary estimate (not a fixed price)</span><span>'+convertPrice(total)+'</span></div>'+
-      '<div style="font-size:.75rem;color:var(--gray);margin-top:12px">royalfintechcompany@gmail.com | +220 4071510</div>';
-  }
-  var heading=document.querySelector('#reqStep5 h2'),copy=document.querySelector('#reqStep5 p');
-  var notice=document.getElementById('reqLocalOnlyNotice');
-  if(!notice&&copy){
-    notice=document.createElement('div');notice.id='reqLocalOnlyNotice';
-    notice.style.cssText='display:none;max-width:560px;margin:0 auto 20px;padding:14px 16px;border:1px solid rgba(251,191,36,.45);border-radius:12px;background:rgba(251,191,36,.08);color:var(--light);text-align:left';
-    copy.parentNode.insertBefore(notice,copy.nextSibling);
-  }
-  if(delivery==='server-confirmed'){
-    window._rqRefNum='RFT-'+serverReceipt.request_number;window._rqQuotNum=quotNum;
-    if(heading){heading.textContent='Project Request Received';heading.style.color='var(--green)';}
-    if(copy)copy.textContent='Thank you. Your request was saved securely and our team has been notified. Your reference is RFT-'+serverReceipt.request_number+'.';
-    if(notice){notice.style.display='none';notice.textContent='';}
-    try{if(typeof pushAdminNotif==='function')pushAdminNotif('📱 New Request',proj+' from '+name+' — saved to Supabase');}catch(e){}
-    try{if(typeof addAuditLog==='function')addAuditLog('📱','action','Supabase request saved: RFT-'+serverReceipt.request_number);}catch(e){}
-    try{if(typeof updateOverviewWidgets==='function')updateOverviewWidgets();if(typeof updateAppStats==='function')updateAppStats();if(typeof renderApplications==='function')renderApplications();}catch(e){}
-  }else{
-    window._rqRefNum=refNum;window._rqQuotNum=quotNum;
-    if(heading){heading.textContent='Request Not Yet Sent';heading.style.color='var(--gold)';}
-    if(copy)copy.textContent='Your project details are prepared, but the server did not confirm receipt. Please use WhatsApp or email below so our team receives your request.';
-    if(notice){
-      notice.style.display='block';
-      notice.innerHTML='<strong>⚠️ Not saved to the central database</strong><p style="margin:6px 0 0">We could not confirm online delivery. Your browser copy is not visible to our team. Please send the request using WhatsApp or email.</p>';
-    }
-    var wa=document.getElementById('sendRequestWhatsApp');
-    if(wa)wa.onclick=function(){
-      var message=['Royal FinTech Project Request','Reference: '+refNum,'Quotation: '+quotNum,'Name: '+name,'Company: '+(companyVal||'—'),'Email: '+email,'Phone: '+phone,'Country: '+country,'Language: '+(getName('rqLang')||'en'),'Currency: '+currentCurrency,'Project: '+proj,'Description: '+desc,'Types: '+(typeNames.join(', ')||'Custom'),'Platforms: '+(rqSelectedPlatforms.join(', ')||'Web'),'Features: '+(featureNames.join(', ')||'None'),'Budget preference: '+budgetTxt,'Timeline: '+timelineTxt,'Preliminary estimate: '+convertPrice(total)].join('\n');
-      window.open('https://wa.me/2204071510?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
-    };
-    if(!wa&&notice){
-      var emailLink=document.createElement('a');emailLink.href='mailto:royalfintechcompany@gmail.com?subject='+encodeURIComponent('Project request '+refNum)+'&body='+encodeURIComponent('Name: '+name+'\nEmail: '+email+'\nPhone: '+phone+'\nProject: '+proj+'\nDescription: '+desc+'\nBudget: '+budgetTxt);
-      emailLink.textContent='Email Royal FinTech';emailLink.style.cssText='display:inline-block;margin-top:10px;color:var(--gold);font-weight:700';notice.appendChild(emailLink);
-    }
-  }
-  if(submitButton){submitButton.disabled=false;submitButton.textContent=submitButton.dataset.originalText||'Submit Project Request';}
-  goToReqStep(5);
+  showToast('The secure request workflow is initializing. Please refresh the page before submitting.', 'error');
 }
 
 function downloadReceipt() {
@@ -8434,11 +8294,7 @@ function handleRqLogoUpload(input) {
     pill.appendChild(fileLabel);
     pill.appendChild(removeButton);
     preview.appendChild(pill);
-    if (file.type.startsWith('image/') && typeof compressImage==='function') {
-      compressImage(file, function(dataUrl) {
-        try { var items=DB.get('mediaItems'); items.push({id:Date.now()+Math.random(),name:file.name,data:dataUrl,folder:'logos',date:new Date().toISOString()}); DB.set('mediaItems',items); } catch(e){}
-      });
-    }
+    // File bytes are not uploaded yet. The request stores selected file names only; users must send files separately.
   });
 }
 
@@ -9391,46 +9247,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     return notice;
   }
-  window.loadServerApplications = async function () {
-    var config=window.RFT_CONFIG||{};
-    var base=secureApiBase(config);
-    if(!base) return false;
-    var token='';
-    try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
-    if(!token) return false;
-    var response=await fetch(base+(config.applicationsPath||'/api/applications'),{
-      method:'GET',headers:{'Authorization':'Bearer '+token,'Accept':'application/json'}
-    });
-    if(response.status===401||response.status===403){if(typeof window.rftLockAdminSession==='function')window.rftLockAdminSession();return false;}
-    if(!response.ok)throw new Error('Could not refresh applications (HTTP '+response.status+').');
-    var payload=await response.json();
-    var rows=Array.isArray(payload)?payload:(payload.applications||payload.data);
-    if(!Array.isArray(rows))throw new Error('Applications API must return an array or an applications/data array.');
-    var remoteRows=rows.filter(function(row){return row&&typeof row==='object'&&!Array.isArray(row);}).map(function(row,index){
-      var originalId=row.id;
-      var numericId=Number(originalId);
-      return Object.assign({},row,{
-        id:Number.isFinite(numericId)&&numericId>0?numericId:(Date.now()+index),
-        serverId:originalId==null?'':String(originalId),
-        name:String(row.name||''),email:String(row.email||''),phone:String(row.phone||''),
-        projectName:String(row.projectName||row.project||row.service||'Project Request'),
-        service:String(row.service||row.projectName||row.project||'Project Request'),
-        desc:String(row.desc||row.description||''),
-        description:String(row.description||row.desc||''),
-        types:Array.isArray(row.types)?row.types:[],
-        platforms:Array.isArray(row.platforms)?row.platforms:[],
-        features:Array.isArray(row.features)?row.features:[],
-        estimatedTotal:Number(row.estimatedTotal||row.quotedAmount||0),
-        currency:String(row.currency||row.quotedCurrency||'USD'),
-        status:String(row.status||'pending'),date:row.date||row.createdAt||new Date().toISOString(),
-        deliveryStatus:'server-confirmed'
-      });
-    });
-    var localDrafts=(DB.get('applications')||[]).filter(function(row){return row.deliveryStatus!=='server-confirmed';});
-    DB.set('applications',remoteRows.concat(localDrafts));
-    try{if(typeof renderApplications==='function')renderApplications();if(typeof renderClientTable==='function')renderClientTable();if(typeof updateAppStats==='function')updateAppStats();if(typeof updateOverviewWidgets==='function')updateOverviewWidgets();}catch(e){}
-    return true;
-  };
+  // Legacy /api/applications loader removed. Supabase is the sole request source.
+  window.loadServerApplications = async function () { return false; };
 
   // Supabase Auth is the single source of truth for admin login.
   // This later request-flow script must not replace the earlier legacy API login.
@@ -9565,7 +9383,7 @@ document.addEventListener('DOMContentLoaded', function() {
     app.serverId=saved.request.id;
     app.requestNumber=saved.request.request_number;
     app.deliveryStatus=delivery;
-    try { DB.push('applications',app); } catch(cacheError) { console.warn('[Royal FinTech] Could not cache the request in this browser.'); }
+    // The server is the source of truth; do not persist customer submissions in browser storage.
     window._rqRefNum=reference;window._rqQuotNum=quotation;window._rqTotal=total;
     var receipt=document.getElementById('receiptCard');
     if(receipt){
@@ -9574,16 +9392,14 @@ document.addEventListener('DOMContentLoaded', function() {
         ['Email',email],['Phone',phone],['Country',country],['Project',project],['Project type',types.join(', ')||'Custom'],
         ['Platforms',rqSelectedPlatforms.join(', ')||'Web'],['Features',features.join(', ')||'None'],
         ['Budget',budget],['Timeline',timeline],['Language',val('rqLang')||'en'],['Quoted currency',currentCurrency],
-        ['Selected files',files.map(function(file){return file.name;}).join(', ')||'None'],
+        ['Selected files (not uploaded)',files.map(function(file){return file.name;}).join(', ')||'None'],
         ['Delivery status',delivery==='server-confirmed'?'Confirmed by server':'Local draft — send to team']
       ];
       receipt.innerHTML='<div class="receipt-logo-wrap"><div style="font-weight:800;font-size:1.1rem;color:var(--blue)">Royal FinTech Company</div><div style="font-size:.72rem;color:var(--gray)">OIC Road, Old Yundum, The Gambia</div></div><div style="border-top:2px dashed var(--gborder);margin:10px 0"></div>'+
       receiptRows.map(function(row){return '<div class="receipt-row"><span>'+esc(row[0])+'</span><span style="text-align:right;max-width:65%">'+esc(String(row[1]||'—'))+'</span></div>';}).join('')+
       '<div class="receipt-total"><span>Estimated Total</span><span>'+convertPrice(total)+'</span></div><div style="font-size:.75rem;color:var(--gray);margin-top:12px">royalfintechcompany@gmail.com | +220 4071510</div>';
     }
-    try{pushAdminNotif('📱 New Request',project+' from '+name+' — '+convertPrice(total));}catch(e){}
-    try{addAuditLog('📱','action','New request '+quotation+' · '+delivery);}catch(e){}
-    try{updateOverviewWidgets();updateAppStats();if(typeof renderApplications==='function')renderApplications();if(typeof renderClientTable==='function')renderClientTable();}catch(e){}
+    // The Edge Function has already created the shared admin notification and audit event.
     var heading=document.getElementById('reqSuccessTitle'),copy=document.getElementById('reqSuccessText'),notice=ensureDeliveryNotice();
     if(delivery==='server-confirmed'){
       if(heading){heading.textContent='Project Request Received!';heading.style.color='var(--green)';}
