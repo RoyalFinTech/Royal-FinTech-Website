@@ -21,6 +21,24 @@ check('primary HTML is present and non-empty', () => {
   assert.match(html, /<\/html>\s*$/i);
 });
 
+check('admin dashboard uses live Supabase data and a compact mobile header', () => {
+  assert.match(html, /id="rftAdminTopbar"/);
+  assert.match(html, /id="rftAdminMenuToggle"/);
+  assert.match(html, /class="adm-sidebar-footer"/);
+  assert.match(html, /@media\(max-width:768px\)[\s\S]{0,800}#rftAdminTopbar \.rft-admin-desktop-action[^}]*display:none/);
+  assert.match(html, /id="rftLiveStatsGrid"/);
+  assert.match(html, /function updateOverviewWidgets\(stats\)/);
+  assert.match(html, /window\.RFT_DASHBOARD_STATS/);
+  assert.match(html, /RFAppRequests\.stats\(token\)/);
+  assert.match(html, /RFAppRequests\.submitContact/);
+  assert.match(html, /RFAppRequests\.submit\(/);
+  const adminStart = html.indexOf('id="adminDash"');
+  assert.ok(adminStart >= 0, 'Admin dashboard root missing');
+  const admin = html.slice(adminStart);
+  assert.doesNotMatch(admin, /data-count="12450"|data-count="89"|\$48K|\$8\.2K|12,450|99\.9% uptime|Lamin J\.|Fatou D\./,
+    'Known fabricated dashboard figures or sample customer rows remain');
+});
+
 check('all inline JavaScript compiles', () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map((match, index) => ({ source: match[1], index: index + 1 }))
