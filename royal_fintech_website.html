@@ -9725,8 +9725,8 @@ document.addEventListener('DOMContentLoaded', function() {
       var q=(document.getElementById('appSearch')||{}).value||'';
       var result=await window.RFAppRequests.list({accessToken:token,source:'website',status:status==='pending'?'new':status==='rejected'?'declined':status,q:q,page:0,pageSize:100});
       var rows=Array.isArray(result.requests)?result.requests:(Array.isArray(result.data)?result.data:[]);
-      var mapped=rows.map(function(r){return {
-        id:Date.now()+Math.random(),serverId:r.id,requestNumber:r.request_number,name:r.full_name,email:r.email,
+      var mapped=rows.map(function(r,index){return {
+        id:parseInt(String(r.id||'').replace(/-/g,'').slice(0,12),16)||index+1,serverId:r.id,requestNumber:r.request_number,name:r.full_name,email:r.email,
         phone:[r.phone_country_code,r.phone_number].filter(Boolean).join(' '),company:r.company_name||'',
         projectName:r.project_name||r.project_type||'Project Request',service:r.project_type||'App / Website',
         desc:r.project_summary||'',country:r.country||'',types:[r.project_type||'Custom'],
