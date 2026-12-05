@@ -4591,10 +4591,8 @@ function updateOverviewWidgets(stats) {
       <!-- REVENUE -->
       <div class="dash-panel" id="panel-revenue">
         <div class="panel-title">💰 Revenue Tracking</div>
-        <div class="req-section-card" style="padding:22px">
-          <h3 style="margin:0 0 8px">No verified revenue ledger is connected</h3>
-          <p style="color:var(--gray);line-height:1.6;margin:0">The current Supabase project has no invoices, payment transactions or reconciled revenue table connected to this dashboard. Revenue totals, outstanding balances and monthly charts are therefore unavailable. No sample financial figures are shown.</p>
-        </div>
+        <p style="color:var(--gray);line-height:1.5;margin:0 0 14px">Invoices and payment transactions are reconciled from the live Supabase ledger. Only confirmed payments count toward collected revenue.</p>
+        <div id="rftRevenueBackend"><div class="req-section-card" style="padding:20px">Loading verified invoices and payments…</div></div>
       </div>
 
       <!-- SYSTEM STATUS -->
@@ -5429,6 +5427,7 @@ function showPanel(id) {
   if (id === 'clients') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else renderClientTable(); }, 100);
   if (id === 'crm') setTimeout(function() { if(window.refreshSupabaseCRM)window.refreshSupabaseCRM(); }, 100);
   if (id === 'projects') setTimeout(function() { if(window.refreshSupabaseProjects)window.refreshSupabaseProjects(); }, 100);
+  if (id === 'revenue') setTimeout(function() { if(window.refreshSupabaseRevenue)window.refreshSupabaseRevenue(); }, 100);
   if (id === 'analytics') setTimeout(function() { if(window.refreshSupabaseAnalytics)window.refreshSupabaseAnalytics(); }, 100);
   if (id === 'media') setTimeout(function() { try { renderMediaLibrary(); } catch(e) {} }, 100);
   if (id === 'system') setTimeout(function() { try { renderAuditLog(); } catch(e) {} }, 200);
@@ -9423,6 +9422,87 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   };
 
+
+  window.refreshSupabaseRevenue=async function(){
+    var host=document.getElementById('rftRevenueBackend');
+    var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    if(!host)return;
+    if(!token||!window.RFAppRequests||typeof window.RFAppRequests.revenue!=='function'){host.textContent='Sign in to load the verified revenue ledger.';return;}
+    host.innerHTML='<div class="req-section-card" style="padding:20px">Loading invoices and payment records from Supabase…</div>';
+    try{
+      async function render(){
+        var result=await window.RFAppRequests.revenue(token),stats=result.stats||{},invoices=result.data||[];
+        host.replaceChildren();
+        var kpis=document.createElement('div');kpis.className='kpi-grid';kpis.style.marginBottom='16px';
+        [['🧾','Invoices',stats.invoice_count],['💵','Billed',stats.billed_total],['✅','Collected',stats.collected_total],['⏳','Outstanding',stats.outstanding_total],['⚠️','Overdue',stats.overdue_count]].forEach(function(v){
+          var card=document.createElement('div');card.className='kpi';var ico=document.createElement('span');ico.className='kpi-ico';ico.textContent=v[0];
+          var val=document.createElement('div');val.className='kpi-val';val.textContent=(v[1]==='Invoices'||v[1]==='Overdue'?Number(v[2]||0).toLocaleString():Number(v[2]||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}));
+          var label=document.createElement('div');label.className='kpi-lbl';label.textContent=v[1];card.append(ico,val,label);kpis.appendChild(card);
+        });host.appendChild(kpis);
+        var toolbar=document.createElement('div');toolbar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px';
+        var add=document.createElement('button');add.type='button';add.className='btn btn-primary btn-sm';add.textContent='+ Create invoice';
+        var refresh=document.createElement('button');refresh.type='button';refresh.className='btn btn-outline btn-sm';refresh.textContent='↻ Refresh';
+        toolbar.append(add,refresh);host.appendChild(toolbar);
+        var formBox=null;
+        function field(labelText,type,placeholder,value){var wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:5px;font-size:.8rem;color:var(--gray)';var label=document.createElement('span');label.textContent=labelText;var input=document.createElement('input');input.type=type;input.placeholder=placeholder||'';input.value=value||'';input.className='adm-search';input.style.width='100%';wrap.append(label,input);return {wrap,input};}
+        function toggleForm(){
+          if(formBox){formBox.remove();formBox=null;add.textContent='+ Create invoice';return;}
+          formBox=document.createElement('form');formBox.className='req-section-card';formBox.style.cssText='padding:16px;display:grid;gap:10px;margin-bottom:14px';
+          var h=document.createElement('h3');h.textContent='Create invoice';h.style.margin='0';
+          var client=field('Client name','text','Customer or company');
+          var email=field('Client email','email','name@example.com');
+          var description=field('Line item','text','Website development, app build, etc.');
+          var qty=field('Quantity','number','1','1');qty.input.min='0.01';qty.input.step='0.01';
+          var price=field('Unit price','number','0');price.input.min='0';price.input.step='0.01';
+          var tax=field('Tax amount','number','0','0');tax.input.min='0';tax.input.step='0.01';
+          var currency=field('Currency','text','USD','USD');currency.input.maxLength=3;
+          var due=field('Due date','date','');
+          var notes=document.createElement('textarea');notes.rows=2;notes.placeholder='Invoice notes / payment terms';notes.className='adm-search';notes.style.width='100%';
+          var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+          var save=document.createElement('button');save.type='submit';save.className='btn btn-primary btn-sm';save.textContent='Save invoice';
+          var cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline btn-sm';cancel.textContent='Cancel';cancel.addEventListener('click',toggleForm);
+          actions.append(save,cancel);formBox.append(h,client.wrap,email.wrap,description.wrap,qty.wrap,price.wrap,tax.wrap,currency.wrap,due.wrap,notes,actions);
+          formBox.addEventListener('submit',async function(e){
+            e.preventDefault();save.disabled=true;save.textContent='Saving…';
+            try{await window.RFAppRequests.createInvoice({accessToken:token,client_name:client.input.value.trim(),client_email:email.input.value.trim(),currency:currency.input.value.trim().toUpperCase()||'USD',tax_amount:tax.input.value===''?0:Number(tax.input.value),due_date:due.input.value||null,notes:notes.value,items:[{description:description.input.value.trim(),quantity:Number(qty.input.value||1),unit_price:Number(price.input.value)}]});if(typeof showToast==='function')showToast('Invoice saved to the Supabase ledger.','success');await render();}
+            catch(error){if(typeof showToast==='function')showToast(error.message||'Invoice could not be saved.','error');save.disabled=false;save.textContent='Save invoice';}
+          });
+          host.insertBefore(formBox,invoiceList);add.textContent='Close form';
+        }
+        add.addEventListener('click',toggleForm);refresh.addEventListener('click',render);
+        var invoiceList=document.createElement('div');invoiceList.style.cssText='display:grid;gap:12px';
+        if(!invoices.length){var empty=document.createElement('div');empty.className='req-section-card';empty.style.padding='22px';empty.textContent='No invoices have been issued yet. Create an invoice to begin recording verified revenue.';invoiceList.appendChild(empty);}
+        invoices.forEach(function(invoice){
+          var card=document.createElement('article');card.className='req-section-card';card.style.padding='16px';
+          var head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap';
+          var title=document.createElement('h3');title.style.cssText='margin:0 0 5px;font-size:1rem';title.textContent='INV-'+String(invoice.invoice_number).padStart(5,'0')+' · '+invoice.client_name;
+          var status=document.createElement('span');status.style.cssText='font-size:.78rem;font-weight:600;text-transform:capitalize';status.textContent=String(invoice.status).replace('_',' ');
+          head.append(title,status);card.appendChild(head);
+          var amount=document.createElement('p');amount.style.cssText='font-size:.86rem;color:var(--gray);line-height:1.6;margin:10px 0';
+          amount.textContent='Total: '+Number(invoice.total_amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+invoice.currency+' · Paid: '+Number(invoice.paid_amount||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+' · Balance: '+Number(invoice.balance_due||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})+(invoice.due_date?' · Due '+invoice.due_date:'');
+          card.appendChild(amount);
+          (invoice.items||[]).forEach(function(item){var line=document.createElement('p');line.style.cssText='margin:4px 0;font-size:.8rem;color:var(--muted)';line.textContent=item.description+' · '+item.quantity+' × '+Number(item.unit_price).toLocaleString()+' = '+Number(item.line_total).toLocaleString();card.appendChild(line);});
+          var transactions=invoice.payments||[];
+          if(transactions.length){var txTitle=document.createElement('h4');txTitle.textContent='Payment history';txTitle.style.cssText='font-size:.84rem;margin:12px 0 5px';card.appendChild(txTitle);
+            transactions.forEach(function(tx){var p=document.createElement('p');p.style.cssText='font-size:.78rem;color:var(--muted);margin:4px 0';p.textContent=tx.transaction_type+' · '+tx.payment_method+' · '+Number(tx.amount).toLocaleString()+' '+tx.currency+' · '+tx.status+(tx.external_reference?' · '+tx.external_reference:'');card.appendChild(p);});
+          }
+          if(invoice.status!=='void'&&Number(invoice.balance_due)>0){
+            var payForm=document.createElement('form');payForm.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--gborder)';
+            var payAmount=document.createElement('input');payAmount.type='number';payAmount.min='0.01';payAmount.max=String(invoice.balance_due);payAmount.step='0.01';payAmount.placeholder='Payment amount';payAmount.required=true;payAmount.className='adm-search';payAmount.style.flex='1';
+            var method=document.createElement('select');method.className='adm-search';[['cash','Cash'],['bank_transfer','Bank transfer'],['wave','Wave'],['afrimoney','AfriMoney'],['aps','APS'],['card','Card'],['other','Other']].forEach(function(v){var o=document.createElement('option');o.value=v[0];o.textContent=v[1];method.appendChild(o);});
+            var reference=document.createElement('input');reference.className='adm-search';reference.placeholder='Transaction reference (optional)';reference.style.flex='1';
+            var record=document.createElement('button');record.type='submit';record.className='btn btn-primary btn-sm';record.textContent='Record payment';
+            payForm.append(payAmount,method,reference,record);
+            payForm.addEventListener('submit',async function(e){e.preventDefault();record.disabled=true;record.textContent='Saving…';try{await window.RFAppRequests.recordInvoicePayment({accessToken:token,invoice_id:invoice.id,transaction_type:'payment',payment_method:method.value,status:'confirmed',amount:Number(payAmount.value),currency:invoice.currency,external_reference:reference.value.trim()});if(typeof showToast==='function')showToast('Payment reconciled and invoice balance updated.','success');await render();}catch(error){if(typeof showToast==='function')showToast(error.message||'Payment could not be recorded.','error');record.disabled=false;record.textContent='Record payment';}});
+            card.appendChild(payForm);
+          }
+          invoiceList.appendChild(card);
+        });
+        host.appendChild(invoiceList);
+      }
+      await render();
+    }catch(error){console.error('[Royal FinTech] Revenue load failed:',error);host.textContent='Revenue ledger could not load from Supabase. '+(error.message||'Please retry.');throw error;}
+  };
   window.refreshSupabaseProjects=async function(){
     var host=document.getElementById('rftProjectsBackend');
     var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
