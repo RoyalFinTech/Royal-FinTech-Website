@@ -9435,7 +9435,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var totals=data.totals||{};
       host.replaceChildren();
       var grid=document.createElement('div');grid.className='kpi-grid';grid.style.marginBottom='16px';
-      [['👁️','Pageviews',totals.pageviews],['📅','Pageviews today',totals.pageviews_today],['👤','Unique visitors · 30 days',totals.unique_visitors_30d],['📡','Tracked events · 30 days',totals.tracked_events_30d]].forEach(function(item){
+      [['👁️','Pageviews',totals.pageviews],['📅','Pageviews today',totals.pageviews_today],['👤','Unique visitors · 30 days',totals.unique_sessions_30d],['📡','Tracked events · 30 days',totals.tracked_events_30d]].forEach(function(item){
         var card=document.createElement('div');card.className='kpi';
         var ico=document.createElement('span');ico.className='kpi-ico';ico.textContent=item[0];
         var val=document.createElement('div');val.className='kpi-val';val.textContent=Number(item[2]||0).toLocaleString();
@@ -9489,7 +9489,7 @@ document.addEventListener('DOMContentLoaded', function() {
           var meta=document.createElement('div');meta.style.cssText='font-size:.82rem;color:var(--gray);line-height:1.6';
           [contact.email,contact.company_name,contact.country,[contact.phone_country_code,contact.phone_number].filter(Boolean).join(' ')].filter(Boolean).forEach(function(value){var p=document.createElement('div');p.textContent=value;meta.appendChild(p);});
           var stats=document.createElement('div');stats.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:.78rem';
-          var count=document.createElement('span');count.textContent=Number(contact.total_requests||0)+' request(s)';
+          var count=document.createElement('span');count.textContent=Number(contact.total_requests||0)+' submission(s)';
           var lifecycle=document.createElement('span');lifecycle.textContent='Stage: '+(contact.lifecycle_stage||'lead');
           var last=document.createElement('span');last.textContent='Last contact: '+(contact.last_request_at?new Date(contact.last_request_at).toLocaleDateString():'—');
           stats.append(count,lifecycle,last);
