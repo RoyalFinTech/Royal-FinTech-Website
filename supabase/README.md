@@ -94,8 +94,8 @@ The overview's service health panel reports only what the request API can verify
 
 ## Verification and remaining release gates
 
-- GitHub Actions on commit `ba2020f7133f9f8a224de8f7aca0977e55348188`: JavaScript validation and frontend smoke test both passed.
-- Render deployment for commit `8cdae11ea28b686057194e3dd6daea2f775df9f5`: LIVE.
+- GitHub Actions on commit `9c526b054e158385e2d3a91c6e91d4ea77a3ff0d`: JavaScript validation and frontend smoke test both passed.
+- Render deployment for commit `9c526b054e158385e2d3a91c6e91d4ea77a3ff0d`: LIVE.
 - The source-level smoke test is not a real browser end-to-end test. The current Edge Function source files under `supabase/functions/` are synced from production versions 7 and 4.
 - A real public project submission followed by admin retrieval, status update, audit verification and contact-form test still needs to be completed in a browser.
 - Add exact production migration SQL to the repository after exporting it from the authoritative migration source.
