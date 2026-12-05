@@ -1,6 +1,6 @@
 /* Royal FinTech — Supabase request intake client.
  * Browser-safe: publishable key only. Never put service-role keys in this file.
- * Load after the Request App form markup, then call window.RFAppRequests.submit(payload).
+ * Browser methods cover public project/contact submissions and authenticated admin reads/updates.
  */
 (function (window) {
   "use strict";
