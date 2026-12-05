@@ -1,82 +1,107 @@
-# Royal FinTech Supabase request intake
+# Royal FinTech — Supabase production integration
 
-## Live project and files
+## Live project
 
-- Supabase project: lqpfyanfbyafnfmexmuu (Royal-FinTech-Website, eu-west-1)
-- Primary page: royal_fintech_website.html
-- Browser API helper: supabase/app-requests-client.js
-- Request API: app-requests Edge Function
-- Push API: admin-push Edge Function
-- Push worker: royal-fintech-push-sw.js (repository root)
+- Project: `Royal-FinTech-Website`
+- Project ref: `lqpfyanfbyafnfmexmuu`
+- Region: EU West (Ireland)
+- Primary frontend: `royal_fintech_website.html`
+- Browser helper: `supabase/app-requests-client.js`
+- Request/contact/statistics API: `app-requests` Edge Function
+- Push API: `admin-push` Edge Function
+- Push worker: `royal-fintech-push-sw.js` at repository root
 
-The service-worker file is deliberately hosted at the repository root. Its default maximum scope can then cover /Royal-FinTech-Website/ without requiring a Service-Worker-Allowed response header. See the browser registration rules in the [MDN documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Service-Worker-Allowed).
+Last verified against the connected production project on 5 December 2026:
+- `app-requests`: ACTIVE, version 6
+- `admin-push`: ACTIVE, version 4
+- Render website service: LIVE
+- Existing primary admin account `royalfintech1@gmail.com`: confirmed in Supabase Auth with administrator app metadata.
+- No request/contact rows were present in `app_requests` at the time of the database check. Empty counts are displayed as zero; the frontend does not seed sample customer records.
 
-## Database
+## Database and security
 
-The production project has had these migrations applied:
+The production project has two applied migrations:
+- `20261015191943_create_app_request_intake_and_admin_notifications`
+- `20261015192043_index_request_audit_relations_and_harden_admin_rpc`
 
-- create_app_request_intake_and_admin_notifications
-- index_request_audit_relations_and_harden_admin_rpc
+The four public tables are:
+- `app_requests` — project requests and website contact messages. Contact messages use `source = contact`; project requests use `source = website`.
+- `app_request_events` — audit events for submissions and administrator updates.
+- `admin_notifications` — the shared administrator notification inbox and read state.
+- `admin_notification_subscriptions` — browser push subscriptions.
 
-The resulting public tables are:
+All four tables have Row Level Security enabled. No public table policies or direct anon/authenticated table grants were found in the production metadata check. Browser code uses only the Supabase publishable key. Service-role access is confined to Edge Functions. Protected Edge Function actions independently validate the bearer token with Supabase Auth and require trusted `app_metadata.role = admin` or `app_metadata.roles` containing `admin`.
 
-- app_requests — customer/project brief, flexible budget fields, status, priority, assignment and admin notes.
-- app_request_events — audit history for submissions and administrator updates.
-- admin_notifications — the in-app administrator notification inbox.
-- admin_notification_subscriptions — browser push subscription records.
+**Migration reproducibility remains a release gate.** The migration history exists in production, but this branch does not contain the original SQL files under `supabase/migrations`. Do not recreate those migrations from assumptions. Export the exact applied SQL from the authoritative source and commit it before using this repository to provision another environment.
 
-All four tables have Row Level Security enabled and direct anonymous/authenticated table access revoked. The Edge Functions use the service role only on the server. Protected operations validate the supplied access token with Supabase Auth and require trusted app_metadata role information. Never place the service-role key in website code.
+Security Advisor currently reports one warning: Supabase Auth leaked-password protection is disabled. Enable it in the Supabase Auth password-security settings.
 
-**Migration reproducibility remains a release task:** this branch currently has no supabase/migrations directory or SQL migration files, even though the migrations are present in the live project's history. Export the exact applied SQL and commit it before relying on this repository to recreate the backend in another environment. Do not reconstruct migration SQL from assumptions.
+## Customer and contact submission flows
 
-## Customer request submission
+### Project request form
 
-The five-step website form calls window.RFAppRequests.submit(payload), which sends the request to:
+The final five-step project request handler calls:
 
-POST /functions/v1/app-requests?action=submit
+`POST /functions/v1/app-requests?action=submit`
 
-The server validates the contact fields and project summary, creates an app_requests record, and returns a request number. The website only reports central submission success when the server returns that number. If the request cannot be saved centrally, the page identifies the failure and offers direct contact alternatives; it does not present a browser-only record as a centrally saved request.
+The Edge Function validates the contact email and project summary, inserts the request, creates an administrator notification and audit event, then returns a request number. The browser reports central success only after receiving that server-issued request number. A browser-only fallback is not treated as a successful submission.
 
-The submitted brief includes contact details, project type/name/summary, target platforms, requested features, budget preference, timeline, language/currency, and selected file names as additional details. File contents are not uploaded to Supabase Storage in this implementation.
+The stored brief includes contact details, project type/name/summary, platforms, requested features, preferred language/currency, timeline and selected attachment metadata. **File contents are not uploaded**; selected files must still be uploaded through a future Supabase Storage workflow.
 
-## Administrator access
+### Website contact form
 
-The admin login in the primary HTML uses Supabase Auth password sign-in. The browser checks for app_metadata.role = admin or an app_metadata.roles array containing admin, then places the access token in sessionStorage for the protected API calls. The Edge Functions independently validate the token using auth.getUser(); client-side flags or a legacy PIN are not authorization.
+The public contact form calls:
 
-The authenticated Applications panel can:
+`POST /functions/v1/app-requests?action=contact`
 
-- Load centrally stored requests using GET /app-requests?action=list.
-- Load in-app alerts using GET /app-requests?action=notifications.
-- Update request status, priority and notes through PATCH /app-requests?action=update.
-- Mark an administrator notification as read through POST /app-requests?action=mark_read.
+The contact message is stored in `app_requests` with `source = contact`, and an audit event plus administrator notification are created. The administrator Messages panel retrieves only contact-source records from the server. A successful form state is shown only after the server returns a request number.
 
-The existence and role metadata of a real administrator account still need confirmation. No account credentials have been added to the repository.
+The contact form currently records contact details and the message text. File attachments are not uploaded. Public submission rate limiting and a CAPTCHA/Turnstile verification remain security hardening tasks; the existing honeypot is only a basic spam control.
 
-## Notifications
+## Administrator dashboard data sources
 
-After a successful insert, app-requests creates an in-app notification record and audit event, then attempts:
+The authenticated dashboard calls:
 
-- Browser push through a server-to-server call to admin-push?action=dispatch. This path is now connected. Delivery requires VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY plus at least one valid administrator browser subscription. VAPID_SUBJECT and SITE_ORIGIN should also be configured correctly. The dispatch is best-effort and does not undo a saved request.
-- Email through Resend. Configure RESEND_API_KEY and a verified RESEND_FROM_EMAIL. ADMIN_NOTIFICATION_EMAIL overrides the destination; otherwise the function defaults to royalfintechcompany@gmail.com. Email delivery is optional and failures do not undo a saved request.
+- `GET /functions/v1/app-requests?action=stats` — exact database counts, recent submissions and configured/not-configured service flags.
+- `GET /functions/v1/app-requests?action=list&source=website` — project requests for Applications and Leads.
+- `GET /functions/v1/app-requests?action=list&source=contact` — contact form messages.
+- `GET /functions/v1/app-requests?action=notifications` — shared administrator notifications.
+- `PATCH /functions/v1/app-requests?action=update` — central request status and administrator notes.
+- `POST /functions/v1/app-requests?action=mark_read` — persist notification read state.
 
-The admin Applications toolbar has an Enable Admin Push action. The signed-in administrator must grant browser notification permission and successfully register a subscription before push messages can be delivered.
+Dashboard overview metrics are based on `app_requests`:
+- Total Submissions: all project and contact submissions.
+- Submissions Today: all records created since UTC midnight.
+- Awaiting Review: `new`, `reviewing`, and `needs_information`.
+- Active Projects: `approved` and `in_progress`.
 
-## Verification snapshot — 4 November 2026
+The CRM status selector uses the backend status values. CRM status changes and status notes are written through the authenticated Edge Function. Additional CRM notes, tags, stars and custom timelines are still browser-local and are explicitly identified as such.
 
-- Both Edge Functions are ACTIVE: app-requests v3 and admin-push v2.
-- The committed GitHub source files for both functions match the deployed Edge Function source byte-for-byte.
-- GitHub Actions passed on PR head 47865e0d85d0f394bca1030e90db82e681818a5a:
-  - Validate website JavaScript.
-  - Royal FinTech Frontend Smoke Test.
-- The frontend smoke test checks static HTML structure, navigation, theme contrast, branding, route targets, and admin timeout behavior. It is not a real browser end-to-end test.
-- A browser-based customer submission followed by administrator sign-in and inbox retrieval has not yet been executed.
-- Admin account role metadata, Resend configuration, VAPID configuration and active push subscriptions have not been confirmed. Recent database inspection calls timed out; secret values must never be exposed in documentation or chat.
+## Panels intentionally not presented as live data
 
-## Release gates
+The following data sources are not connected to production tables/providers, so fabricated figures and fake success actions were removed or disabled:
+- Website visitor counts, traffic sources, conversion rates and session duration — no verified analytics provider.
+- Revenue, invoices and outstanding balances — no revenue ledger/payment integration.
+- Marketing campaigns, banners and ticker content — no shared campaign/CMS tables.
+- Email history and delivery metrics — Resend API key and verified sender are not configured.
+- Browser push delivery — VAPID public/private keys and a live admin browser subscription are not configured.
+- Media uploads — Supabase Storage buckets and access policies are not configured.
+- Website CMS and social-link publishing — no shared settings/content backend.
+- Separate project milestones and team assignments — no project-management table.
+- AI provider — the dashboard assistant is a local rule-based fallback, not a connected model endpoint.
 
-1. Restore database metadata/query access and confirm the four table definitions, migration history, administrator account role, and notification-subscription count.
-2. Confirm the Resend and VAPID secret names are configured without printing secret values; verify the sender domain and at least one admin browser subscription.
-3. Run a real browser test: submit a clearly marked test request, sign in as an authorized admin, confirm it appears in the central inbox, update its status, and check the audit/in-app notification. Verify email/push only when providers are configured.
-4. Commit the exact production migration SQL to supabase/migrations and rerun the relevant CI checks.
+The overview's service health panel reports only what the request API can verify. It does not claim uptime, latency, storage utilization, backups or threat monitoring without corresponding probes.
 
-Do not merge until the production admin and customer-to-admin browser workflow is verified, or explicitly record any intentionally deferred notification providers.
+## Verification and remaining release gates
+
+- GitHub Actions on commit `3de293879916a7f76d164754beaf2086b28f6f84`: JavaScript validation and frontend smoke test passed. Later CRM status/cache changes still require a fresh run.
+- Render deployment for commit `3de293879916a7f76d164754beaf2086b28f6f84`: LIVE. Later commits are deploying automatically and must be rechecked before declaring the newest revision live.
+- The source-level smoke test is not a real browser end-to-end test.
+- A real public project submission followed by admin retrieval, status update, audit verification and contact-form test still needs to be completed in a browser.
+- Add exact production migration SQL to the repository after exporting it from the authoritative migration source.
+- Configure Resend and VAPID, then verify actual email and push delivery.
+- Enable leaked-password protection.
+- Add robust public-form rate limiting and CAPTCHA/Turnstile protection.
+- Build Supabase-backed CRM notes/tags/timeline, media storage, CMS/campaign settings, visitor analytics, project tracking and revenue ledger before re-enabling those admin editors.
+
+Do not merge the release branch until the customer-to-admin browser workflow is verified and the remaining deferred capabilities are explicitly accepted.
