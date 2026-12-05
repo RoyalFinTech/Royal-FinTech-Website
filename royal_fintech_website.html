@@ -5550,15 +5550,23 @@ function timeAgoStr(dateStr) {
   return days + 'd ago';
 }
 
-function openMessageDetail(id) {
-  var msgs = DB.get('contactMessages') || [];
-  var m = msgs.find(function(x){ return x.id === id; });
-  if (!m) return;
-  // Mark as read
-  msgs = msgs.map(function(x){ if (x.id === id) x.status = 'read'; return x; });
-  DB.set('contactMessages', msgs);
-  showToast(m.name + ': ' + (m.message||'').substring(0,60) + (m.message && m.message.length > 60 ? '...' : ''), 'success');
-  renderMessagesPanel();
+async function openMessageDetail(id) {
+  var msgs=DB.get('contactMessages')||[];
+  var m=msgs.find(function(item){return item.id===id;});
+  if(!m)return;
+  var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+  if(token&&m.serverId&&window.RFAppRequests){
+    try{
+      var result=await window.RFAppRequests.notifications(token);
+      var rows=Array.isArray(result.data)?result.data:[];
+      var notice=rows.find(function(item){return String(item.request_id||'')===String(m.serverId)&&!item.read_at;});
+      if(notice)await window.RFAppRequests.markNotificationRead({accessToken:token,id:notice.id});
+      if(window.refreshSupabaseMessages)await window.refreshSupabaseMessages();
+      if(window.refreshSupabaseNotifications)await window.refreshSupabaseNotifications();
+    }catch(error){console.error('[Royal FinTech] Could not persist contact message read state:',error);}
+  }
+  showToast(m.name+': '+(m.message||'').substring(0,60)+(m.message&&m.message.length>60?'…':''),'success');
+  if(typeof renderMessagesPanel==='function')renderMessagesPanel();
 }
 
 function toggleSidebar() {
@@ -9708,11 +9716,16 @@ document.addEventListener('DOMContentLoaded', function() {
     if(!token||!window.RFAppRequests){if(container)container.textContent='Sign in to load secure messages.';return;}
     if(container)container.textContent='Loading messages from Supabase…';
     try{
-      var result=await window.RFAppRequests.list({accessToken:token,source:'contact',status:'all',page:0,pageSize:100});
-      var rows=Array.isArray(result.data)?result.data:[];
+      var results=await Promise.all([
+        window.RFAppRequests.list({accessToken:token,source:'contact',status:'all',page:0,pageSize:100}),
+        window.RFAppRequests.notifications(token)
+      ]);
+      var rows=Array.isArray(results[0].data)?results[0].data:[];
+      var notices=Array.isArray(results[1].data)?results[1].data:[];
+      var unreadRequestIds=new Set(notices.filter(function(item){return !item.read_at&&item.request_id;}).map(function(item){return String(item.request_id);}));
       var messages=rows.map(function(row,index){return {
         id:index+1,serverId:row.id,name:row.full_name,email:row.email,phone:[row.phone_country_code,row.phone_number].filter(Boolean).join(' '),
-        message:row.project_summary,date:row.created_at,status:row.status,company:row.company_name,country:row.country,requestNumber:row.request_number
+        message:row.project_summary,date:row.created_at,status:unreadRequestIds.has(String(row.id))?'new':'read',company:row.company_name,country:row.country,requestNumber:row.request_number
       };});
       DB.set('contactMessages',messages);
       if(typeof renderMessagesPanel==='function')renderMessagesPanel();
