@@ -5654,7 +5654,8 @@ function showPanel(id) {
   if (id === 'system') setTimeout(function() { try { renderAuditLog(); } catch(e) {} }, 200);
   if (id === 'social') setTimeout(function() { try { renderSocialPanel(); } catch(e) {} }, 100);
   if (id === 'clients') setTimeout(function() { try { renderClientTable(); } catch(e) {} }, 100);
-  if (id === 'messages') setTimeout(function() { try { renderMessagesPanel(); } catch(e) {} }, 100);
+  if (id === 'messages') setTimeout(function() { if(window.refreshSupabaseMessages)window.refreshSupabaseMessages();else renderMessagesPanel(); }, 100);
+  if (id === 'overview') setTimeout(function() { if(window.refreshDashboardOverview)window.refreshDashboardOverview(); }, 80);
 }
 
 // ============================================================
@@ -5725,6 +5726,8 @@ function toggleSidebar() {
     s.classList.toggle('open');
     var ov = document.getElementById('sidebarOverlay');
     if (ov) ov.style.display = s.classList.contains('open') ? 'block' : 'none';
+    var toggle = document.getElementById('rftAdminMenuToggle');
+    if (toggle) toggle.setAttribute('aria-expanded', s.classList.contains('open') ? 'true' : 'false');
   } else {
     s.style.display = (s.style.display === 'none') ? 'block' : 'none';
   }
@@ -9632,6 +9635,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(typeof resetTries==='function')resetTries();
       showLoginOk('Administrator verified by Supabase. Opening dashboard…');
       showPage('adminDash');
+      if(typeof window.refreshDashboardOverview==='function'){try{await window.refreshDashboardOverview();}catch(statsError){}}
       if(typeof window.refreshSupabaseRequests==='function'){
         try{await window.refreshSupabaseRequests();}
         catch(loadError){if(typeof showToast==='function')showToast('Signed in, but central requests could not be refreshed: '+loadError.message,'error');}
@@ -9812,6 +9816,47 @@ document.addEventListener('DOMContentLoaded', function() {
 <script id="rft-supabase-admin-bridge">
 (function(){
   'use strict';
+  window.refreshDashboardOverview=async function(){
+    var token='';
+    try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    if(!token||!window.RFAppRequests||typeof window.RFAppRequests.stats!=='function')return;
+    var total=document.getElementById('ovAppTotal');
+    if(total)total.textContent='…';
+    try{
+      var data=await window.RFAppRequests.stats(token);
+      if(!data||!data.counts)throw new Error('Dashboard statistics response was incomplete.');
+      window.RFT_DASHBOARD_STATS=data;
+      if(typeof updateOverviewWidgets==='function')updateOverviewWidgets(data);
+      return data;
+    }catch(error){
+      console.error('[Royal FinTech] Live dashboard stats failed:',error);
+      ['ovAppTotal','ovAppToday','ovPending','ovActiveProjects'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='—';});
+      if(typeof showToast==='function')showToast('Live dashboard data could not be loaded. Statistics are not being replaced with sample values.','error');
+      throw error;
+    }
+  };
+  window.refreshSupabaseMessages=async function(){
+    var token='';
+    try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    var container=document.getElementById('msgListContainer');
+    if(!token||!window.RFAppRequests){if(container)container.textContent='Sign in to load secure messages.';return;}
+    if(container)container.textContent='Loading messages from Supabase…';
+    try{
+      var result=await window.RFAppRequests.list({accessToken:token,source:'contact',status:'all',page:0,pageSize:100});
+      var rows=Array.isArray(result.data)?result.data:[];
+      var messages=rows.map(function(row,index){return {
+        id:index+1,serverId:row.id,name:row.full_name,email:row.email,phone:[row.phone_country_code,row.phone_number].filter(Boolean).join(' '),
+        message:row.project_summary,date:row.created_at,status:row.status,company:row.company_name,country:row.country,requestNumber:row.request_number
+      };});
+      DB.set('contactMessages',messages);
+      if(typeof renderMessagesPanel==='function')renderMessagesPanel();
+      return messages;
+    }catch(error){
+      console.error('[Royal FinTech] Central contact messages failed:',error);
+      if(container)container.textContent='Could not load central contact messages. Check your administrator session and try again.';
+      throw error;
+    }
+  };
   window.refreshSupabaseRequests=async function(){
     var panel=document.getElementById('appListBody');
     var token='';
@@ -9822,7 +9867,7 @@ document.addEventListener('DOMContentLoaded', function() {
     try{
       var status=(document.getElementById('appFilter')||{}).value||'all';
       var q=(document.getElementById('appSearch')||{}).value||'';
-      var result=await window.RFAppRequests.list({accessToken:token,status:status==='pending'?'new':status==='rejected'?'declined':status,q:q,page:0,pageSize:100});
+      var result=await window.RFAppRequests.list({accessToken:token,source:'website',status:status==='pending'?'new':status==='rejected'?'declined':status,q:q,page:0,pageSize:100});
       var rows=Array.isArray(result.requests)?result.requests:(Array.isArray(result.data)?result.data:[]);
       var mapped=rows.map(function(r){return {
         id:Date.now()+Math.random(),serverId:r.id,requestNumber:r.request_number,name:r.full_name,email:r.email,
@@ -9838,7 +9883,8 @@ document.addEventListener('DOMContentLoaded', function() {
       if(typeof renderApplications==='function')renderApplications(status,q);
       if(panel&&!mapped.length)panel.innerHTML='<tr><td colspan="6" style="padding:20px;text-align:center">No central requests match these filters.</td></tr>';
       if(typeof updateAppStats==='function')updateAppStats();
-      if(typeof showToast==='function')showToast('Loaded '+mapped.length+' central request(s).','success');
+      if(typeof updateOverviewWidgets==='function'&&window.RFT_DASHBOARD_STATS)updateOverviewWidgets(window.RFT_DASHBOARD_STATS);
+      if(typeof showToast==='function')showToast('Loaded '+mapped.length+' central project request(s).','success');
     }catch(error){
       console.error('[Royal FinTech] Central admin request load failed:',error);
       if(panel)panel.innerHTML='<tr><td colspan="6" style="padding:20px;text-align:center">Could not load central requests. Confirm your Supabase administrator session and try again.</td></tr>';
