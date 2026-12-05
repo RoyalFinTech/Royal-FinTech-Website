@@ -4439,6 +4439,10 @@ function updateOverviewWidgets(stats) {
     var el = document.getElementById(id);
     if (el) el.textContent = Number(values[id] || 0).toLocaleString();
   });
+  var analyticsTotal=document.getElementById('analyticsTotalRequests');
+  var analyticsToday=document.getElementById('analyticsTodayRequests');
+  if(analyticsTotal)analyticsTotal.textContent=Number(counts.total_requests||0).toLocaleString();
+  if(analyticsToday)analyticsToday.textContent=Number(counts.submissions_today||0).toLocaleString();
   var services = data.services || {};
   function health(id, value) {
     var el = document.getElementById(id);
@@ -4453,6 +4457,13 @@ function updateOverviewWidgets(stats) {
   health('sysRequestApi', services.request_api);
   health('sysEmail', services.email);
   health('sysPush', services.push);
+  [['sysDatabaseDetails','sysDatabase'],['sysRequestApiDetails','sysRequestApi'],['sysEmailDetails','sysEmail'],['sysPushDetails','sysPush']].forEach(function(pair){
+    var source=document.getElementById(pair[1]),target=document.getElementById(pair[0]);
+    if(target&&source)target.textContent=source.textContent;
+    var item=target&&target.closest('.sys-item'),sourceItem=source&&source.closest('.sys-item');
+    var sourceDot=sourceItem&&sourceItem.querySelector('.sys-dot'),dot=item&&item.querySelector('.sys-dot');
+    if(dot&&sourceDot)dot.className=sourceDot.className;
+  });
   var body = document.getElementById('rftRecentSubmissions');
   if (body) {
     body.replaceChildren();
@@ -4520,18 +4531,10 @@ function updateOverviewWidgets(stats) {
       <!-- PROJECTS / KANBAN -->
       <div class="dash-panel" id="panel-projects">
         <div class="panel-title">📁 Project Pipeline</div>
-        <div class="kanban">
-          <div class="kanban-col"><div class="kanban-hdr" style="border-color:var(--blue2);color:var(--blue2)">🆕 New (2)</div>
-            <div class="kanban-card"><h4>Delivery App</h4><p>Lamin J. · $3K budget</p></div>
-            <div class="kanban-card"><h4>E-commerce Site</h4><p>New Lead · $5K budget</p></div></div>
-          <div class="kanban-col"><div class="kanban-hdr" style="border-color:var(--gold);color:var(--gold)">⚙️ In Progress (3)</div>
-            <div class="kanban-card"><h4>SwiftPay Platform</h4><p>Omar K. · 65% complete</p><div class="prog-mini"><div class="prog-fill" style="width:65%"></div></div></div>
-            <div class="kanban-card"><h4>FinTech Dashboard</h4><p>Binta S. · 30% complete</p><div class="prog-mini"><div class="prog-fill" style="width:30%"></div></div></div>
-            <div class="kanban-card"><h4>AI Chatbot</h4><p>Fatou D. · 80% complete</p><div class="prog-mini"><div class="prog-fill" style="width:80%"></div></div></div></div>
-          <div class="kanban-col"><div class="kanban-hdr" style="border-color:#4ade80;color:#4ade80">✅ Completed (18)</div>
-            <div class="kanban-card"><h4>MarketLink App</h4><p>Aminata M. · Delivered</p></div>
-            <div class="kanban-card"><h4>TAMA Transport</h4><p>Royal FinTech · Live</p></div>
-            <div style="color:var(--muted);font-size:0.77rem;text-align:center;margin-top:8px">+ 16 more projects</div></div>
+        <div class="req-section-card" style="padding:22px">
+          <h3 style="margin:0 0 8px">Project tracking is not yet backed by a project table</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0 0 14px">The live backend currently stores customer submissions in the app_requests table. It does not yet contain separate project milestones, delivery progress, assigned teams or completion records. Sample Kanban cards have been removed rather than showing invented projects.</p>
+          <button class="btn btn-primary btn-sm" type="button" onclick="showPanel('applications')">Open live project requests</button>
         </div>
       </div>
 
@@ -4580,68 +4583,38 @@ function updateOverviewWidgets(stats) {
       <!-- ANALYTICS -->
       <div class="dash-panel" id="panel-analytics">
         <div class="panel-title">📈 Analytics</div>
-        <div class="kpi-grid" style="margin-bottom:24px">
-          <div class="kpi"><span class="kpi-ico">👁️</span><div class="kpi-val" data-count="12450">0</div><div class="kpi-lbl">Site Views (Month)</div></div>
-          <div class="kpi"><span class="kpi-ico">📋</span><div class="kpi-val" data-count="89">0</div><div class="kpi-lbl">Form Submissions</div></div>
-          <div class="kpi"><span class="kpi-ico">🔄</span><div class="kpi-val">34%</div><div class="kpi-lbl">Conversion Rate</div></div>
-          <div class="kpi"><span class="kpi-ico">⏱️</span><div class="kpi-val">3:42</div><div class="kpi-lbl">Avg Session Time</div></div>
+        <div class="kpi-grid" style="margin-bottom:18px">
+          <div class="kpi"><span class="kpi-ico">📋</span><div class="kpi-val" id="analyticsTotalRequests">—</div><div class="kpi-lbl">Recorded submissions</div></div>
+          <div class="kpi"><span class="kpi-ico">🕐</span><div class="kpi-val" id="analyticsTodayRequests">—</div><div class="kpi-lbl">Submissions today</div></div>
         </div>
-        <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.92rem;margin-bottom:12px">Traffic Sources</h3>
-        <div class="abar-list">
-          <div class="abar-row"><div class="abar-lbl">Direct</div><div class="abar-track"><div class="abar-fill" data-w="72"></div></div><div class="abar-val">72%</div></div>
-          <div class="abar-row"><div class="abar-lbl">Google</div><div class="abar-track"><div class="abar-fill" data-w="55"></div></div><div class="abar-val">55%</div></div>
-          <div class="abar-row"><div class="abar-lbl">WhatsApp</div><div class="abar-track"><div class="abar-fill" data-w="38"></div></div><div class="abar-val">38%</div></div>
-          <div class="abar-row"><div class="abar-lbl">Social</div><div class="abar-track"><div class="abar-fill" data-w="24"></div></div><div class="abar-val">24%</div></div>
-        </div>
-        <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.92rem;margin:22px 0 12px">Services Interest</h3>
-        <div class="abar-list">
-          <div class="abar-row"><div class="abar-lbl">Mobile Apps</div><div class="abar-track"><div class="abar-fill" data-w="90"></div></div><div class="abar-val">90%</div></div>
-          <div class="abar-row"><div class="abar-lbl">FinTech</div><div class="abar-track"><div class="abar-fill" data-w="78"></div></div><div class="abar-val">78%</div></div>
-          <div class="abar-row"><div class="abar-lbl">AI Dev</div><div class="abar-track"><div class="abar-fill" data-w="65"></div></div><div class="abar-val">65%</div></div>
-          <div class="abar-row"><div class="abar-lbl">Marketplace</div><div class="abar-track"><div class="abar-fill" data-w="50"></div></div><div class="abar-val">50%</div></div>
+        <div class="req-section-card" style="padding:20px">
+          <h3 style="margin:0 0 8px">Website traffic analytics are not connected</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0">Visitor counts, traffic sources, conversion rates and session duration are not currently collected by a verified analytics provider. Those figures have been removed rather than displayed as estimates. The two submission metrics above come from Supabase.</p>
         </div>
       </div>
 
       <!-- REVENUE -->
       <div class="dash-panel" id="panel-revenue">
         <div class="panel-title">💰 Revenue Tracking</div>
-        <div class="kpi-grid" style="margin-bottom:24px">
-          <div class="kpi"><span class="kpi-ico">💵</span><div class="kpi-val">$48K</div><div class="kpi-lbl">Total 2026</div><div class="kpi-chg up">↑ 22%</div></div>
-          <div class="kpi"><span class="kpi-ico">📅</span><div class="kpi-val">$8.2K</div><div class="kpi-lbl">This Month</div><div class="kpi-chg up">↑ 15%</div></div>
-          <div class="kpi"><span class="kpi-ico">⏳</span><div class="kpi-val">$12K</div><div class="kpi-lbl">Outstanding</div><div class="kpi-chg dn">3 invoices</div></div>
-          <div class="kpi"><span class="kpi-ico">🎯</span><div class="kpi-val">$60K</div><div class="kpi-lbl">2026 Target</div><div class="kpi-chg up">80% reached</div></div>
+        <div class="req-section-card" style="padding:22px">
+          <h3 style="margin:0 0 8px">No verified revenue ledger is connected</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0">The current Supabase project has no invoices, payment transactions or reconciled revenue table connected to this dashboard. Revenue totals, outstanding balances and monthly charts are therefore unavailable. No sample financial figures are shown.</p>
         </div>
-        <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.92rem;margin-bottom:12px">Monthly Revenue (2026)</h3>
-        <div class="rev-chart" id="revChart"></div>
       </div>
 
       <!-- SYSTEM STATUS -->
       <div class="dash-panel" id="panel-system">
         <div class="panel-title">🖥️ System Status &amp; Database</div>
-        <div class="sys-grid" style="margin-bottom:24px">
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div><span style="font-size:0.77rem;color:#4ade80">Online</span></div><div class="sys-lbl">Website</div><div class="sys-val">99.9% uptime · 12ms</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div><span style="font-size:0.77rem;color:#4ade80">Healthy</span></div><div class="sys-lbl">Database</div><div class="sys-val">0 errors · 4ms query</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot blue"></div><span style="font-size:0.77rem;color:var(--blue2)">Active</span></div><div class="sys-lbl">AI API</div><div class="sys-val">Claude Sonnet · Ready</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div><span style="font-size:0.77rem;color:#4ade80">Secure</span></div><div class="sys-lbl">Security</div><div class="sys-val">TLS 1.3 · No threats</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div><span style="font-size:0.77rem;color:#4ade80">Clear</span></div><div class="sys-lbl">Storage</div><div class="sys-val">2.3 GB / 10 GB used</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot yellow"></div><span style="font-size:0.77rem;color:var(--gold)">Monitor</span></div><div class="sys-lbl">Memory</div><div class="sys-val">68% utilization</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div><span style="font-size:0.77rem;color:#4ade80">OK</span></div><div class="sys-lbl">Email Service</div><div class="sys-val">SMTP · Connected</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div><span style="font-size:0.77rem;color:#4ade80">Active</span></div><div class="sys-lbl">CDN</div><div class="sys-val">All regions · Fast</div></div>
+        <div class="sys-grid" id="rftSystemHealthDetails">
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Supabase Database</div><div class="sys-val" id="sysDatabaseDetails">Waiting for live check…</div></div>
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Request API</div><div class="sys-val" id="sysRequestApiDetails">Waiting for live check…</div></div>
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Email Provider</div><div class="sys-val" id="sysEmailDetails">Waiting for live check…</div></div>
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Push Notifications</div><div class="sys-val" id="sysPushDetails">Waiting for live check…</div></div>
         </div>
-        <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.92rem;margin-bottom:12px">Database Health</h3>
-        <div style="background:var(--glass);border:1px solid var(--gborder);border-radius:var(--r);padding:16px;margin-bottom:14px">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-weight:600;font-size:0.88rem">Database Integrity</span><span style="color:#4ade80;font-size:0.8rem">✅ All checks passed</span></div>
-          <div class="abar-list">
-            <div class="abar-row"><div class="abar-lbl">Tables OK</div><div class="abar-track"><div class="abar-fill" data-w="100"></div></div><div class="abar-val">100%</div></div>
-            <div class="abar-row"><div class="abar-lbl">Queries</div><div class="abar-track"><div class="abar-fill" data-w="98"></div></div><div class="abar-val">98%</div></div>
-            <div class="abar-row"><div class="abar-lbl">Sync</div><div class="abar-track"><div class="abar-fill" data-w="100"></div></div><div class="abar-val">100%</div></div>
-          </div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn-outline btn-sm" onclick="showToast('Database backup initiated...','success')" type="button">💾 Backup Database</button>
-          <button class="btn btn-outline btn-sm" onclick="showToast('Running integrity check...','success')" type="button">🔍 Integrity Check</button>
-          <button class="btn btn-outline btn-sm" onclick="showToast('Cache cleared!','success')" type="button">🗑️ Clear Cache</button>
-          <button class="btn btn-outline btn-sm" onclick="showToast('Optimization complete!','success')" type="button">⚡ Optimize</button>
+        <div class="req-section-card" style="padding:20px;margin-top:18px">
+          <h3 style="margin:0 0 8px">Operational monitoring limitations</h3>
+          <p style="color:var(--gray);line-height:1.6;margin:0">This dashboard checks whether the authenticated Supabase request service can answer. It does not yet run uptime probes, latency measurements, storage utilization checks, threat scans or automated database backups. Those statuses are not represented as healthy without monitoring evidence.</p>
+          <button class="btn btn-outline btn-sm" type="button" style="margin-top:14px" onclick="window.refreshDashboardOverview&amp;&amp;window.refreshDashboardOverview()">↻ Run live backend check</button>
         </div>
       </div>
 
@@ -4664,11 +4637,7 @@ function updateOverviewWidgets(stats) {
         <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.92rem;margin-bottom:12px">Recent AI Summaries</h3>
         <div class="tbl-wrap"><table class="tbl">
           <thead><tr><th>Client</th><th>Request</th><th>Complexity</th><th>Est. Cost</th><th>Date</th></tr></thead>
-          <tbody>
-            <tr><td>Lamin J.</td><td>Delivery App</td><td><span class="sbadge s-pend">Medium</span></td><td>$3,500</td><td>Jun 18</td></tr>
-            <tr><td>Fatou D.</td><td>AI Chatbot</td><td><span class="sbadge s-hi">High</span></td><td>$8,000</td><td>Jun 15</td></tr>
-            <tr><td>Binta S.</td><td>FinTech Dashboard</td><td><span class="sbadge s-pend">Medium</span></td><td>$4,500</td><td>Jun 12</td></tr>
-          </tbody>
+          <tbody><tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">No AI summaries are stored centrally yet. Sample summary rows have been removed.</td></tr></tbody>
         </table></div>
       </div>
 
@@ -6670,15 +6639,7 @@ var auditLog     = DB.get('auditLog');
 var currentAppId = null;
 
 // No demo applicants are seeded; this panel starts empty until genuine requests arrive.
-if (!announcements.length) {
-  var demoAnnouncements = [
-    { id: 1, text: '🔥 20% Discount on Website Development this month!', url: '', color: '#ffffff', status: 'active' },
-    { id: 2, text: '🚀 Download Royal AI Today — Your Smart Business Assistant', url: '', color: '#FBBF24', status: 'active' },
-    { id: 3, text: '💼 New Business Solutions Available — Contact Us Now', url: '', color: '#ffffff', status: 'active' }
-  ];
-  DB.set('announcements', demoAnnouncements);
-  announcements = demoAnnouncements;
-}
+// No demo campaigns are seeded. Campaigns remain blank until real shared content is configured.
 
 // ---- TICKER BAR ----
 function buildTicker() {
