@@ -16,19 +16,29 @@
   log('1. Primary guard script executing (t=' + Date.now() + ')');
 
   window.__rftStartupDismissed = false;
+  window.__rftLoaderRetryBound = false;
   window.dismissLoader = function() {
     if (window.__rftStartupDismissed) return;
+    var l = document.getElementById('loader');
+    // A timer can fire while the browser is still parsing the large head
+    // section, before the body loader exists. Do not mark dismissal complete
+    // until the actual loader element has been found.
+    if (!l) {
+      if (document.readyState === 'loading' && !window.__rftLoaderRetryBound) {
+        window.__rftLoaderRetryBound = true;
+        document.addEventListener('DOMContentLoaded', function() {
+          window.__rftLoaderRetryBound = false;
+          window.dismissLoader();
+        }, { once: true });
+      }
+      return;
+    }
     window.__rftStartupDismissed = true;
     log('Dismissing loader...');
-    var l = document.getElementById('loader');
-    if (l) {
-      l.classList.add('out');
-      l._dismissed = true;
-      setTimeout(function() { if (l && l.parentNode) l.parentNode.removeChild(l); }, 650);
-      log('Loader dismissed successfully.');
-    } else {
-      log('Loader element not found (already removed or not yet rendered) — no-op.');
-    }
+    l.classList.add('out');
+    l._dismissed = true;
+    setTimeout(function() { if (l && l.parentNode) l.parentNode.removeChild(l); }, 650);
+    log('Loader dismissed successfully.');
   };
 
   // Unconditional absolute-maximum fallback — registered synchronously,
@@ -4535,10 +4545,9 @@ function updateOverviewWidgets(stats) {
 
       <!-- CRM PANEL -->
       <div class="dash-panel" id="panel-crm">
-        <div class="req-section-card" style="padding:14px 16px;margin-bottom:14px">
-          <strong>CRM storage limitation:</strong> <span style="color:var(--gray)">Customer request records are loaded from Supabase. Notes, tags, stars and custom CRM timelines are still browser-local and are not shared with other administrators.</span>
-        </div>
-        <div id="crmView"><!-- CRM list / profile toggles via JS --></div>
+        <div class="panel-title">🗂️ Customer Relationship Management</div>
+        <p style="color:var(--gray);margin:0 0 14px;line-height:1.5">Shared customer profiles are synchronized from verified website submissions. Notes, tags, starred status and lifecycle stage are saved centrally in Supabase.</p>
+        <div id="rftCrmBackend"><div class="req-section-card" style="padding:20px">Loading shared CRM contacts…</div></div>
       </div>
 
       <!-- PROJECTS / KANBAN -->
@@ -4570,15 +4579,16 @@ function updateOverviewWidgets(stats) {
 
       <!-- ANALYTICS -->
       <div class="dash-panel" id="panel-analytics">
-        <div class="panel-title">📈 Analytics</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div class="panel-title">📈 Website Analytics</div>
+          <button class="btn btn-outline btn-sm" type="button" onclick="window.refreshSupabaseAnalytics&&window.refreshSupabaseAnalytics()">↻ Refresh analytics</button>
+        </div>
         <div class="kpi-grid" style="margin-bottom:18px">
           <div class="kpi"><span class="kpi-ico">📋</span><div class="kpi-val" id="analyticsTotalRequests">—</div><div class="kpi-lbl">Recorded submissions</div></div>
           <div class="kpi"><span class="kpi-ico">🕐</span><div class="kpi-val" id="analyticsTodayRequests">—</div><div class="kpi-lbl">Submissions today</div></div>
         </div>
-        <div class="req-section-card" style="padding:20px">
-          <h3 style="margin:0 0 8px">Website traffic analytics are not connected</h3>
-          <p style="color:var(--gray);line-height:1.6;margin:0">Visitor counts, traffic sources, conversion rates and session duration are not currently collected by a verified analytics provider. Those figures have been removed rather than displayed as estimates. The two submission metrics above come from Supabase.</p>
-        </div>
+        <div id="rftAnalyticsData"><div class="req-section-card" style="padding:20px">Loading first-party traffic analytics…</div></div>
+        <p style="font-size:.76rem;color:var(--muted);margin-top:12px;line-height:1.5">Traffic collection starts after this release is live. Historical visitor counts are not reconstructed. Analytics uses anonymous session IDs and does not store IP addresses, email addresses or raw browser identifiers.</p>
       </div>
 
       <!-- REVENUE -->
@@ -5419,7 +5429,9 @@ function showPanel(id) {
   if (id === 'revenue') setTimeout(initRevChart, 100);
   if (id === 'analytics' || id === 'system') setTimeout(animBars, 100);
   if (id === 'applications' || id === 'formSubmissions') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else renderApplications(); }, 100);
-  if (id === 'clients' || id === 'crm') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else if(id==='clients')renderClientTable();else renderCRMListView(); }, 100);
+  if (id === 'clients') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else renderClientTable(); }, 100);
+  if (id === 'crm') setTimeout(function() { if(window.refreshSupabaseCRM)window.refreshSupabaseCRM(); }, 100);
+  if (id === 'analytics') setTimeout(function() { if(window.refreshSupabaseAnalytics)window.refreshSupabaseAnalytics(); }, 100);
   if (id === 'media') setTimeout(function() { try { renderMediaLibrary(); } catch(e) {} }, 100);
   if (id === 'system') setTimeout(function() { try { renderAuditLog(); } catch(e) {} }, 200);
   if (id === 'social') setTimeout(function() { try { renderSocialPanel(); } catch(e) {} }, 100);
@@ -9412,6 +9424,108 @@ document.addEventListener('DOMContentLoaded', function() {
       throw error;
     }
   };
+  window.refreshSupabaseAnalytics=async function(){
+    var host=document.getElementById('rftAnalyticsData');
+    var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    if(!host)return;
+    if(!token||!window.RFAppRequests||typeof window.RFAppRequests.analytics!=='function'){host.textContent='Sign in to load first-party website analytics.';return;}
+    host.innerHTML='<div class="req-section-card" style="padding:20px">Loading verified pageview events from Supabase…</div>';
+    try{
+      var data=await window.RFAppRequests.analytics(token);
+      var totals=data.totals||{};
+      host.replaceChildren();
+      var grid=document.createElement('div');grid.className='kpi-grid';grid.style.marginBottom='16px';
+      [['👁️','Pageviews',totals.pageviews],['📅','Pageviews today',totals.pageviews_today],['👤','Unique visitors · 30 days',totals.unique_visitors_30d],['📡','Tracked events · 30 days',totals.tracked_events_30d]].forEach(function(item){
+        var card=document.createElement('div');card.className='kpi';
+        var ico=document.createElement('span');ico.className='kpi-ico';ico.textContent=item[0];
+        var val=document.createElement('div');val.className='kpi-val';val.textContent=Number(item[2]||0).toLocaleString();
+        var label=document.createElement('div');label.className='kpi-lbl';label.textContent=item[1];
+        card.append(ico,val,label);grid.appendChild(card);
+      });
+      host.appendChild(grid);
+      var columns=document.createElement('div');columns.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px';
+      function listCard(title,rows,emptyText){
+        var card=document.createElement('div');card.className='req-section-card';card.style.padding='16px';
+        var h=document.createElement('h3');h.textContent=title;h.style.margin='0 0 12px';card.appendChild(h);
+        if(!rows||!rows.length){var p=document.createElement('p');p.textContent=emptyText;p.style.color='var(--muted)';card.appendChild(p);}
+        else rows.forEach(function(row){var line=document.createElement('div');line.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--gborder)';var label=document.createElement('span');label.textContent=row.label||row.date;var count=document.createElement('strong');count.textContent=Number(row.count||0).toLocaleString();line.append(label,count);card.appendChild(line);});
+        return card;
+      }
+      columns.appendChild(listCard('Top pages · last 30 days',data.top_pages,'No pageviews recorded yet. Visit the public website after this release.'));
+      columns.appendChild(listCard('Traffic sources · last 30 days',data.traffic_sources,'Traffic sources will appear after visits are recorded.'));
+      host.appendChild(columns);
+      host.appendChild(listCard('Daily pageviews · last 30 days',data.daily_pageviews,'Daily traffic history will appear after visits are recorded.'));
+      var stamp=document.createElement('p');stamp.style.cssText='font-size:.72rem;color:var(--muted);margin-top:12px';stamp.textContent='Last checked: '+(data.checked_at?new Date(data.checked_at).toLocaleString():'—')+' · Historical data before tracking activation is unavailable.';
+      host.appendChild(stamp);
+      return data;
+    }catch(error){console.error('[Royal FinTech] Analytics load failed:',error);host.textContent='Traffic analytics could not be loaded from Supabase. '+(error.message||'Please try again.');throw error;}
+  };
+  window.refreshSupabaseCRM=async function(){
+    var host=document.getElementById('rftCrmBackend');
+    var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    if(!host)return;
+    if(!token||!window.RFAppRequests||typeof window.RFAppRequests.crm!=='function'){host.textContent='Sign in to load shared CRM contacts.';return;}
+    host.innerHTML='<div class="req-section-card" style="padding:20px">Loading CRM contacts from Supabase…</div>';
+    try{
+      var state={q:'',stage:'all'};
+      async function render(){
+        var result=await window.RFAppRequests.crm({accessToken:token,q:state.q,stage:state.stage,page:0,pageSize:100});
+        host.replaceChildren();
+        var toolbar=document.createElement('div');toolbar.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px';
+        var search=document.createElement('input');search.type='search';search.placeholder='Search name, email or company';search.value=state.q;search.className='adm-search';search.style.cssText='flex:1;min-width:180px';
+        var stage=document.createElement('select');stage.className='adm-search';stage.style.cssText='min-width:145px';
+        [['all','All stages'],['lead','Lead'],['prospect','Prospect'],['customer','Customer'],['inactive','Inactive']].forEach(function(opt){var o=document.createElement('option');o.value=opt[0];o.textContent=opt[1];stage.appendChild(o);});
+        stage.value=state.stage;
+        var refresh=document.createElement('button');refresh.type='button';refresh.className='btn btn-outline btn-sm';refresh.textContent='↻ Refresh';
+        toolbar.append(search,stage,refresh);host.appendChild(toolbar);
+        var summary=document.createElement('p');summary.style.cssText='font-size:.8rem;color:var(--muted);margin:0 0 12px';summary.textContent=Number(result.count||0).toLocaleString()+' shared CRM contact(s) · Source: Supabase';host.appendChild(summary);
+        var grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px';host.appendChild(grid);
+        if(!result.data||!result.data.length){var empty=document.createElement('div');empty.className='req-section-card';empty.style.cssText='padding:22px;grid-column:1/-1';empty.textContent='No customer contacts have been recorded yet. New project requests and contact-form submissions will create or update CRM profiles automatically.';grid.appendChild(empty);}
+        (result.data||[]).forEach(function(contact){
+          var card=document.createElement('article');card.className='req-section-card';card.style.padding='16px';
+          var top=document.createElement('div');top.style.cssText='display:flex;align-items:flex-start;justify-content:space-between;gap:10px';
+          var name=document.createElement('h3');name.style.cssText='margin:0 0 6px;font-size:1rem';name.textContent=contact.full_name||'Unnamed contact';
+          var star=document.createElement('button');star.type='button';star.className='btn btn-outline btn-sm';star.textContent=contact.is_starred?'★ Starred':'☆ Star';star.setAttribute('aria-pressed',String(!!contact.is_starred));
+          var meta=document.createElement('div');meta.style.cssText='font-size:.82rem;color:var(--gray);line-height:1.6';
+          [contact.email,contact.company_name,contact.country,[contact.phone_country_code,contact.phone_number].filter(Boolean).join(' ')].filter(Boolean).forEach(function(value){var p=document.createElement('div');p.textContent=value;meta.appendChild(p);});
+          var stats=document.createElement('div');stats.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:.78rem';
+          var count=document.createElement('span');count.textContent=Number(contact.total_requests||0)+' request(s)';
+          var lifecycle=document.createElement('span');lifecycle.textContent='Stage: '+(contact.lifecycle_stage||'lead');
+          var last=document.createElement('span');last.textContent='Last contact: '+(contact.last_request_at?new Date(contact.last_request_at).toLocaleDateString():'—');
+          stats.append(count,lifecycle,last);
+          var details=document.createElement('details');details.style.marginTop='10px';
+          var summaryEl=document.createElement('summary');summaryEl.textContent='Edit CRM profile';summaryEl.style.cursor='pointer';
+          var form=document.createElement('div');form.style.cssText='display:grid;gap:9px;margin-top:12px';
+          var notes=document.createElement('textarea');notes.value=contact.notes||'';notes.placeholder='Shared internal notes';notes.rows=3;notes.style.cssText='width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--gborder);border-radius:9px;background:var(--bg2);color:var(--white)';
+          var tags=document.createElement('input');tags.value=(contact.tags||[]).join(', ');tags.placeholder='Tags separated by commas';tags.className='adm-search';tags.style.width='100%';
+          var stageEdit=stage.cloneNode(true);stageEdit.value=contact.lifecycle_stage||'lead';
+          var save=document.createElement('button');save.type='button';save.className='btn btn-primary btn-sm';save.textContent='Save CRM profile';
+          save.addEventListener('click',async function(){
+            save.disabled=true;save.textContent='Saving…';
+            try{
+              await window.RFAppRequests.updateCrm({accessToken:token,id:contact.id,notes:notes.value,tags:tags.value.split(',').map(function(x){return x.trim();}).filter(Boolean),is_starred:contact.is_starred,lifecycle_stage:stageEdit.value});
+              if(typeof showToast==='function')showToast('CRM profile saved to Supabase.','success');
+              await render();
+            }catch(error){if(typeof showToast==='function')showToast(error.message||'CRM profile could not be saved.','error');}
+            finally{save.disabled=false;save.textContent='Save CRM profile';}
+          });
+          star.addEventListener('click',async function(){
+            star.disabled=true;
+            try{await window.RFAppRequests.updateCrm({accessToken:token,id:contact.id,is_starred:!contact.is_starred});await render();}
+            catch(error){if(typeof showToast==='function')showToast(error.message||'Could not update starred contact.','error');}
+            finally{star.disabled=false;}
+          });
+          form.append(notes,tags,stageEdit,save);details.append(summaryEl,form);
+          top.append(name,star);card.append(top,meta,stats,details);grid.appendChild(card);
+        });
+        search.addEventListener('change',function(){state.q=search.value.trim();render().catch(function(error){if(typeof showToast==='function')showToast(error.message,'error');});});
+        search.addEventListener('keydown',function(event){if(event.key==='Enter'){state.q=search.value.trim();render();}});
+        stage.addEventListener('change',function(){state.stage=stage.value;render();});
+        refresh.addEventListener('click',function(){state.q=search.value.trim();render();});
+      }
+      await render();
+    }catch(error){console.error('[Royal FinTech] CRM load failed:',error);host.textContent='CRM could not load from Supabase. '+(error.message||'Please retry.');throw error;}
+  };
   window.refreshSupabaseNotifications=async function(){
     var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
     if(!token||!window.RFAppRequests)return;
@@ -9514,6 +9628,45 @@ document.addEventListener('DOMContentLoaded', function() {
     var link=event.target&&event.target.closest&&event.target.closest('[onclick*="showPanel(\'applications\')"]');
     if(link)setTimeout(function(){if(typeof window.refreshSupabaseRequests==='function')window.refreshSupabaseRequests();},100);
   });
+})();
+</script>
+<script id="rft-first-party-analytics">
+(function(){
+  'use strict';
+  if(!window.RFAppRequests||typeof window.RFAppRequests.trackPageview!=='function')return;
+  var sessionKey='rft_anon_analytics_session';
+  var sessionId='';
+  try{
+    sessionId=sessionStorage.getItem(sessionKey)||'';
+    if(!/^[0-9a-f-]{36}$/i.test(sessionId)){
+      sessionId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
+      sessionStorage.setItem(sessionKey,sessionId);
+    }
+  }catch(e){return;}
+  var lastPath='',lastAt=0;
+  function track(){
+    if(document.body&&document.body.classList.contains('on-admin'))return;
+    var path=location.pathname+(location.hash||'');
+    var now=Date.now();
+    if(path===lastPath&&now-lastAt<15000)return;
+    lastPath=path;lastAt=now;
+    var referrerHost='';
+    try{if(document.referrer){var ref=new URL(document.referrer);if(ref.host!==location.host)referrerHost=ref.host;}}catch(e){}
+    var params=new URLSearchParams(location.search);
+    var width=window.innerWidth||0;
+    var device=width<600?'mobile':width<900?'tablet':'desktop';
+    window.RFAppRequests.trackPageview({
+      session_id:sessionId,page_path:path.slice(0,500),
+      referrer_host:referrerHost,
+      traffic_source:params.get('utm_source')||referrerHost||'direct',
+      traffic_medium:params.get('utm_medium')||'',
+      traffic_campaign:params.get('utm_campaign')||'',
+      device_type:device
+    }).catch(function(error){console.warn('[Royal FinTech] Pageview was not recorded:',error.message);});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',track,{once:true});else track();
+  window.addEventListener('hashchange',track,{passive:true});
+  window.addEventListener('popstate',track,{passive:true});
 })();
 </script>
 </body>
