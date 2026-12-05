@@ -4391,12 +4391,12 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
         <li><a onclick="showPanel('settings')"><span class="adm-menu-ico">⚙️</span>Settings</a></li>
       <a onclick="showPanel('social')" style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:0.85rem;color:var(--gray);text-decoration:none;transition:all 0.2s;-webkit-tap-highlight-color:transparent"><span style="font-size:1rem">📱</span> Social Media</a>
       </ul>
-    </nav>
     <div class="adm-sidebar-footer" aria-label="Account actions">
       <button type="button" onclick="window.rftToggleTheme&&window.rftToggleTheme()">☀️ Toggle appearance</button>
       <button type="button" onclick="showPage('mainSite')">🌐 View website</button>
       <button type="button" class="rft-sidebar-logout" onclick="adminLogout()">↪ Sign out</button>
     </div>
+    </nav>
     <div class="adm-content">
 
       <!-- OVERVIEW -->
@@ -6503,6 +6503,18 @@ var emailHistory = DB.get('emailHistory');
 var flashDeals   = DB.get('flashDeals');
 var banners      = DB.get('banners');
 var announcements = DB.get('announcements');
+var rftDemoAnnouncementText = [
+  '🔥 20% Discount on Website Development this month!',
+  '🚀 Download Royal AI Today — Your Smart Business Assistant',
+  '💼 New Business Solutions Available — Contact Us Now'
+];
+var rftFilteredAnnouncements = (Array.isArray(announcements) ? announcements : []).filter(function(item){
+  return !item || rftDemoAnnouncementText.indexOf(String(item.text||''))===-1;
+});
+if(rftFilteredAnnouncements.length !== (Array.isArray(announcements)?announcements.length:0)){
+  announcements = rftFilteredAnnouncements;
+  DB.set('announcements',announcements);
+}
 var templates    = DB.get('emailTemplates');
 var auditLog     = DB.get('auditLog');
 var currentAppId = null;
