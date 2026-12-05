@@ -71,6 +71,35 @@
     const query = new URLSearchParams({ action: "list", status, source, q, page: String(page), page_size: String(pageSize) });
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, query.toString()), { headers: headers(accessToken) }));
   }
+  async function projects({ accessToken, q = "", status = "all", page = 0, pageSize = 50 } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    const query = new URLSearchParams({ action: "projects", q, status, page: String(page), page_size: String(pageSize) });
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, query.toString()), { headers: headers(accessToken) }));
+  }
+  async function createProject({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=project_create"), {
+      method: "POST", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
+  async function updateProject({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=project_update"), {
+      method: "PATCH", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
+  async function createMilestone({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=milestone_create"), {
+      method: "POST", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
+  async function updateMilestone({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=milestone_update"), {
+      method: "PATCH", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
   async function notifications(accessToken) {
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=notifications"), { headers: headers(accessToken) }));
@@ -108,7 +137,7 @@
     }));
   }
   window.RFAppRequests = Object.freeze({
-    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, notifications, update, markNotificationRead, enablePush,
+    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, projects, createProject, updateProject, createMilestone, updateMilestone, notifications, update, markNotificationRead, enablePush,
     config: Object.freeze({ projectUrl: CONFIG.url, requestFunction: CONFIG.requestFunction })
   });
 })(window);
