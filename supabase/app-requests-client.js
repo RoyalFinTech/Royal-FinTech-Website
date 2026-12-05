@@ -100,6 +100,22 @@
       method: "PATCH", headers: headers(accessToken), body: JSON.stringify(payload)
     }));
   }
+  async function revenue(accessToken) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=revenue"), { headers: headers(accessToken) }));
+  }
+  async function createInvoice({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=invoice_create"), {
+      method: "POST", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
+  async function recordInvoicePayment({ accessToken, ...payload } = {}) {
+    if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
+    return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=payment_record"), {
+      method: "POST", headers: headers(accessToken), body: JSON.stringify(payload)
+    }));
+  }
   async function notifications(accessToken) {
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=notifications"), { headers: headers(accessToken) }));
@@ -137,7 +153,7 @@
     }));
   }
   window.RFAppRequests = Object.freeze({
-    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, projects, createProject, updateProject, createMilestone, updateMilestone, notifications, update, markNotificationRead, enablePush,
+    submit, submitContact, stats, analytics, crm, updateCrm, trackPageview, list, projects, createProject, updateProject, createMilestone, updateMilestone, revenue, createInvoice, recordInvoicePayment, notifications, update, markNotificationRead, enablePush,
     config: Object.freeze({ projectUrl: CONFIG.url, requestFunction: CONFIG.requestFunction })
   });
 })(window);
