@@ -7,7 +7,7 @@ function setText(el,value){if(el&&typeof value==="string"&&value.trim())el.textC
 function applyHero(item){
  var c=item.content||{},root=node("#hero");if(!root)return;
  var badge=node(".hero-badge",root),title=node(".hero-title",root),sub=node(".hero-sub",root);
- setText(badge,c.badge||"");
+ if(badge&&typeof c.badge==="string"&&c.badge.trim()){var dot=node(".bdot",badge);badge.replaceChildren();if(dot)badge.appendChild(dot);badge.appendChild(document.createTextNode(c.badge.trim()));}
  var heading=txt(c.title,item.title||"");
  if(title&&(heading||c.highlight||c.ending)){
   title.replaceChildren();
