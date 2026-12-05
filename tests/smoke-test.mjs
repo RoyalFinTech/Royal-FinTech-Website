@@ -80,6 +80,19 @@ check('public CMS hydration is wired without replacing the existing website when
   assert.match(cmsAdmin, /Publication history/);
 });
 
+check('Marketing Center uses shared CMS campaign drafts and scheduled public announcements', () => {
+  assert.match(html, /id="rftCampaignKey"/);
+  assert.match(html, /id="rftCampaignStart"/);
+  assert.match(html, /id="rftCampaignEnd"/);
+  assert.match(html, /rftMarketingCampaignSave\(\)/);
+  assert.match(cmsAdmin, /content_type:"announcement"/);
+  assert.match(cmsAdmin, /RFCMS\.publish/);
+  assert.match(cmsAdmin, /RFCMS\.unpublish/);
+  assert.match(cmsPublic, /c\.start_at/);
+  assert.match(cmsPublic, /c\.end_at/);
+  assert.match(cmsPublic, /bar\.classList\.add\("active"\)/);
+});
+
 check('official logo source and primary branding references exist', () => {
   assert.match(html, /ROYAL_LOGO_SRC\s*=\s*["']data:image\/png;base64,iVBORw0KGgo/);
   assert.ok(count(/data-brand-logo="true"/g) >= 10, 'Expected official-logo placeholders across the site');
