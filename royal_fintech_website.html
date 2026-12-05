@@ -1273,6 +1273,8 @@ var PRODUCTS_DB_DEFAULT = [
 window._RFT_DEFAULT_PRODUCTS = PRODUCTS_DB_DEFAULT;
 
 function getProductsDB() {
+  // Published CMS products are the shared source of truth when available.
+  if (Array.isArray(window._RFT_CMS_PRODUCTS)) return window._RFT_CMS_PRODUCTS;
   // Always safe — never throws
   try {
     if (typeof DB !== 'undefined' && typeof DB.get === 'function') {
