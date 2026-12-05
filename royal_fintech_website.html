@@ -9373,6 +9373,99 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* Royal FinTech secure password recovery + invite acceptance */
+(function(){
+  'use strict';
+  var URL_BASE='https://lqpfyanfbyafnfmexmuu.supabase.co';
+  var PUBLIC_KEY='sb_publishable_H06Z3HcJ1A2NYmHDMn7qZQ_5JH_-9mT';
+  var LIVE_URL='https://royalfintechwebsite.onrender.com/';
+  var client;
+  function byId(id){return document.getElementById(id);}
+  function ensureClient(){
+    if(client)return client;
+    if(!window.supabase||typeof window.supabase.createClient!=='function')throw new Error('Supabase could not load. Refresh the page and try again.');
+    client=window.__rftSupabaseAuthClient||window.supabase.createClient(URL_BASE,PUBLIC_KEY,{
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    });
+    window.__rftSupabaseAuthClient=client;
+    return client;
+  }
+  function notice(message,error){
+    var node=byId('rftPasswordNotice');
+    if(node){node.textContent=message;node.style.color=error?'#fca5a5':'#86efac';}
+  }
+  function buildPasswordPanel(){
+    if(byId('rftPasswordPanel'))return;
+    var panel=document.createElement('div');
+    panel.id='rftPasswordPanel';
+    panel.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(3,8,22,.94);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto';
+    panel.innerHTML='<section style="width:min(100%,460px);background:#0d1933;border:1px solid rgba(80,160,255,.45);border-radius:22px;padding:26px;color:#f8fafc;box-shadow:0 24px 80px rgba(0,0,0,.5)"><div style="font-size:12px;letter-spacing:2px;color:#f5c75e;font-weight:800">ROYAL FINTECH • SECURE ACCOUNT</div><h2 style="font-size:25px;margin:12px 0">Create your administrator password</h2><p style="color:#cbd5e1;line-height:1.6">Your email link has been verified. Choose a new password to secure your administrator account.</p><label for="rftNewPassword" style="display:block;margin:18px 0 7px;font-weight:700">New password</label><input id="rftNewPassword" type="password" autocomplete="new-password" style="box-sizing:border-box;width:100%;padding:14px;border-radius:12px;border:1px solid #64748b;background:#071226;color:white;font-size:16px"><label for="rftConfirmPassword" style="display:block;margin:15px 0 7px;font-weight:700">Confirm new password</label><input id="rftConfirmPassword" type="password" autocomplete="new-password" style="box-sizing:border-box;width:100%;padding:14px;border-radius:12px;border:1px solid #64748b;background:#071226;color:white;font-size:16px"><p id="rftPasswordNotice" role="status" style="min-height:24px;margin:14px 0;color:#cbd5e1"></p><button id="rftSavePassword" type="button" style="width:100%;padding:15px;border:0;border-radius:30px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:white;font-size:16px;font-weight:800">Save new password</button><p style="font-size:12px;color:#94a3b8;margin-top:14px">After saving, return to the Admin Portal and sign in with your new password.</p></section>';
+    document.body.appendChild(panel);
+    byId('rftSavePassword').addEventListener('click',async function(){
+      var password=byId('rftNewPassword').value;
+      var confirm=byId('rftConfirmPassword').value;
+      if(password.length<10){notice('Use at least 10 characters for a stronger password.',true);return;}
+      if(password!==confirm){notice('The two passwords do not match.',true);return;}
+      var button=byId('rftSavePassword');button.disabled=true;button.textContent='Saving securely…';
+      try{
+        var result=await ensureClient().auth.updateUser({password:password});
+        if(result.error)throw result.error;
+        notice('Password updated successfully. You can now sign in.',false);
+        byId('adminEmail').value=(result.data.user&&result.data.user.email)||byId('adminEmail').value;
+        byId('adminPass').value='';
+        await ensureClient().auth.signOut();
+        window.location.hash='';
+        window.setTimeout(function(){panel.style.display='none';if(typeof showPage==='function')showPage('adminLogin');},1400);
+      }catch(error){notice(error&&error.message?error.message:'Could not update password. Request a fresh recovery link.',true);}
+      finally{button.disabled=false;button.textContent='Save new password';}
+    });
+  }
+  async function sendRecovery(){
+    var email=byId('adminEmail')&&byId('adminEmail').value.trim().toLowerCase();
+    if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){if(typeof showLoginErr==='function')showLoginErr('Enter your administrator email address first.');else alert('Enter your administrator email address first.');return;}
+    var button=byId('rftForgotPassword');button.disabled=true;button.textContent='Sending recovery email…';
+    try{
+      var result=await ensureClient().auth.resetPasswordForEmail(email,{redirectTo:LIVE_URL});
+      if(result.error)throw result.error;
+      if(typeof showLoginOk==='function')showLoginOk('If this account exists, a password recovery link has been sent. Open it on this device to set your password.');
+    }catch(error){if(typeof showLoginErr==='function')showLoginErr(error.message||'Could not send recovery email.');}
+    finally{button.disabled=false;button.textContent='Forgot password? Set or reset it here';}
+  }
+  function addRecoveryButton(){
+    if(byId('rftForgotPassword'))return;
+    var form=byId('loginForm');if(!form)return;
+    var button=document.createElement('button');
+    button.type='button';button.id='rftForgotPassword';button.textContent='Forgot password? Set or reset it here';
+    button.style.cssText='width:100%;margin:12px 0 4px;padding:12px;border:1px solid rgba(96,165,250,.5);border-radius:12px;background:transparent;color:#93c5fd;font-weight:700';
+    button.addEventListener('click',sendRecovery);
+    form.appendChild(button);
+  }
+  function handleRecoveryEvent(event,session){
+    var hash=new URLSearchParams(window.location.hash.replace(/^#/,''));
+    var type=hash.get('type');
+    if(event==='PASSWORD_RECOVERY'||(session&&(type==='recovery'||type==='invite'))){
+      buildPasswordPanel();
+      byId('rftPasswordPanel').style.display='flex';
+      if(session&&session.user&&byId('adminEmail'))byId('adminEmail').value=session.user.email||'';
+      notice('Verified. Enter and confirm your new password.',false);
+    }
+  }
+  function init(){
+    addRecoveryButton();
+    try{
+      var auth=ensureClient();
+      auth.auth.onAuthStateChange(handleRecoveryEvent);
+      var hash=new URLSearchParams(window.location.hash.replace(/^#/,''));
+      if(hash.get('type')==='recovery'||hash.get('type')==='invite'){
+        buildPasswordPanel();
+        byId('rftPasswordPanel').style.display='flex';
+      }
+    }catch(error){console.error('[Royal FinTech] Recovery setup:',error);}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 <script src="supabase/app-requests-client.js"></script>
 <script id="rft-request-flow-qa">
 (function () {
