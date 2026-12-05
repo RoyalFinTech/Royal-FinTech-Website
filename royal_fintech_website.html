@@ -4414,7 +4414,7 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
         <div class="widgets-grid" id="rftLiveStatsGrid" aria-live="polite">
           <div class="stat-widget"><span class="stat-widget-ico">📋</span><div class="stat-widget-val" id="ovAppTotal">—</div><div class="stat-widget-lbl">Total Submissions</div><div class="stat-widget-chg">From Supabase</div></div>
           <div class="stat-widget"><span class="stat-widget-ico">🕐</span><div class="stat-widget-val" id="ovAppToday">—</div><div class="stat-widget-lbl">Submissions Today</div><div class="stat-widget-chg">From Supabase</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">⏳</span><div class="stat-widget-val" id="ovPending">—</div><div class="stat-widget-lbl">Awaiting Review</div><div class="stat-widget-chg">New / Reviewing</div></div>
+          <div class="stat-widget"><span class="stat-widget-ico">⏳</span><div class="stat-widget-val" id="ovPending">—</div><div class="stat-widget-lbl">Open Requests</div><div class="stat-widget-chg">New / Reviewing / Needs Info</div></div>
           <div class="stat-widget"><span class="stat-widget-ico">🚀</span><div class="stat-widget-val" id="ovActiveProjects">—</div><div class="stat-widget-lbl">Active Projects</div><div class="stat-widget-chg">Approved / In Progress</div></div>
         </div>
         <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.95rem;margin:20px 0 12px">🖥️ Live Service Health</h3>
@@ -8540,7 +8540,7 @@ function renderCRMStatsStrip(apps) {
   var total=apps.length,pending=apps.filter(function(a){return ['new','reviewing','needs_information'].indexOf(a.status)>-1;}).length;
   var active=apps.filter(function(a){return ['approved','in_progress'].indexOf(a.status)>-1;}).length;
   var completed=apps.filter(function(a){return a.status==='completed';}).length;
-  var stats=[{ico:'📋',val:total,lbl:'Total Requests'},{ico:'⏳',val:pending,lbl:'Awaiting Review'},{ico:'🚀',val:active,lbl:'Active Projects'},{ico:'✅',val:completed,lbl:'Completed'}];
+  var stats=[{ico:'📋',val:total,lbl:'Total Requests'},{ico:'⏳',val:pending,lbl:'Open Requests'},{ico:'🚀',val:active,lbl:'Active Projects'},{ico:'✅',val:completed,lbl:'Completed'}];
   strip.textContent='';
   stats.forEach(function(stat){var card=document.createElement('div');card.className='crm-stat-card';var ico=document.createElement('div');ico.className='csv';ico.textContent=stat.ico;var val=document.createElement('div');val.className='cval';val.textContent=String(stat.val);var label=document.createElement('div');label.className='clbl';label.textContent=stat.lbl;card.appendChild(ico);card.appendChild(val);card.appendChild(label);strip.appendChild(card);});
 }
