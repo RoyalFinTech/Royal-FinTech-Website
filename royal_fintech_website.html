@@ -4597,6 +4597,7 @@ function updateOverviewWidgets(stats) {
       <!-- AI TOOLS -->
       <div class="dash-panel" id="panel-aitools">
         <div class="panel-title">🤖 AI Tools</div>
+        <div class="req-section-card" style="padding:14px 16px;margin-bottom:14px"><strong>AI provider status:</strong> <span style="color:var(--gray)">No AI provider endpoint or API key is currently configured for this dashboard. The built-in assistant uses local rule-based responses, not a connected AI model.</span></div>
         <div class="ai-tool-box">
           <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:12px">✨ AI Assistant</h3>
           <textarea class="ai-tinput" id="aiDashInput" placeholder="Summarize client requests... Suggest pricing... Generate proposals... Create follow-up messages..." rows="3"></textarea>
@@ -5477,11 +5478,12 @@ function showPanel(id) {
   if (typeof closeSidebarMobile === 'function') closeSidebarMobile();
   if (id === 'revenue') setTimeout(initRevChart, 100);
   if (id === 'analytics' || id === 'system') setTimeout(animBars, 100);
-  if (id === 'applications' || id === 'formSubmissions') setTimeout(function() { try { renderApplications(); } catch(e) {} }, 100);
+  if (id === 'applications' || id === 'formSubmissions') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else renderApplications(); }, 100);
+  if (id === 'clients' || id === 'crm') setTimeout(function() { if(window.refreshSupabaseRequests)window.refreshSupabaseRequests();else if(id==='clients')renderClientTable();else renderCRMListView(); }, 100);
   if (id === 'media') setTimeout(function() { try { renderMediaLibrary(); } catch(e) {} }, 100);
   if (id === 'system') setTimeout(function() { try { renderAuditLog(); } catch(e) {} }, 200);
   if (id === 'social') setTimeout(function() { try { renderSocialPanel(); } catch(e) {} }, 100);
-  if (id === 'clients') setTimeout(function() { try { renderClientTable(); } catch(e) {} }, 100);
+
   if (id === 'messages') setTimeout(function() { if(window.refreshSupabaseMessages)window.refreshSupabaseMessages();else renderMessagesPanel(); }, 100);
   if (id === 'overview' || id === 'system' || id === 'analytics') setTimeout(function() { if(window.refreshDashboardOverview)window.refreshDashboardOverview(); }, 80);
 }
