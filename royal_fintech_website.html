@@ -3210,6 +3210,39 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 /* ===== END FINAL RELEASE PATCH ===== */
 
 </style>
+<style id="rft-admin-mobile-layout">
+#rftAdminTopbar{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 16px;box-sizing:border-box}
+#rftAdminTopbar .adm-nav-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+#rftAdminTopbar .adm-title{display:flex;flex-direction:column;min-width:0;white-space:nowrap;line-height:1.15;font-size:.94rem;font-weight:800;overflow:hidden;text-overflow:ellipsis}
+#rftAdminTopbar .adm-title small{font-size:.58rem;letter-spacing:.13em;color:var(--gray);font-weight:800;margin-top:3px}
+#rftAdminTopbar .adm-nav-r{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+.adm-sidebar-footer{display:flex;flex-direction:column;gap:8px;padding:14px 14px 22px;border-top:1px solid var(--gborder)}
+.adm-sidebar-footer button{width:100%;text-align:left;padding:12px 13px;border:1px solid var(--gborder);border-radius:11px;background:var(--glass);color:var(--light);font:inherit;font-size:.84rem;font-weight:700}
+.adm-sidebar-footer .rft-sidebar-logout{color:#ef4444}
+#rftAdminMenuToggle[aria-expanded="true"]{background:var(--blue);color:#fff}
+@media(max-width:768px){
+  #rftAdminTopbar{min-height:64px;padding:8px 11px;gap:8px}
+  #rftAdminTopbar .adm-title{font-size:.86rem}
+  #rftAdminTopbar .adm-nav-r{gap:6px}
+  #rftAdminTopbar .rft-admin-desktop-action,#rftAdminTopbar #admThemeBtn,#rftAdminTopbar #admClock{display:none!important}
+  #rftAdminTopbar .adm-nav-l img{width:34px!important;height:34px!important;flex:0 0 34px}
+  #rftAdminTopbar .sidebar-toggle{width:40px;height:40px;min-width:40px;display:flex;align-items:center;justify-content:center}
+  #admSidebar{top:64px!important;width:min(84vw,300px)!important;max-width:300px!important;box-shadow:12px 0 38px rgba(0,0,0,.22)}
+  .adm-content{padding:16px 12px!important;min-width:0}
+  #rftLiveStatsGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #rftLiveStatsGrid .stat-widget{min-width:0;padding:16px 10px!important}
+  #rftLiveStatsGrid .stat-widget-val{font-size:clamp(1.45rem,7vw,2rem)!important;overflow-wrap:anywhere}
+  #rftLiveStatsGrid .stat-widget-lbl{font-size:.76rem!important}
+  #rftSystemHealth{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #rftSystemHealth .sys-item{min-width:0;padding:12px 9px!important}
+  #rftRecentSubmissions{min-width:560px}
+}
+@media(max-width:380px){
+  #rftAdminTopbar .adm-title{font-size:.78rem}
+  #rftAdminTopbar .adm-nav-r .icon-btn{width:38px;height:38px}
+  #rftLiveStatsGrid .stat-widget{padding:13px 8px!important}
+}
+</style>
 </head>
 <body>
 <!-- LOADER -->
@@ -4307,22 +4340,22 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 
 <!-- ================================================ ADMIN DASHBOARD ================================================ -->
 <div id="adminDash" class="page">
-  <div class="adm-nav">
+  <div class="adm-nav" id="rftAdminTopbar">
     <div class="adm-nav-l">
-      <button class="sidebar-toggle" onclick="toggleSidebar()" type="button">☰</button>
+      <button class="sidebar-toggle" id="rftAdminMenuToggle" onclick="toggleSidebar()" type="button" aria-label="Open admin menu" aria-controls="admSidebar" aria-expanded="false">☰</button>
       <img data-brand-logo="true" alt="Royal FinTech Logo" loading="eager" decoding="async" width="36" height="36" style="aspect-ratio:1/1;background:var(--bg2,#0A0F1C);object-fit:contain;" >
-      <span class="adm-title">Royal FinTech Admin</span>
+      <span class="adm-title"><span>Royal FinTech</span><small>ADMIN PORTAL</small></span>
     </div>
     <div class="adm-nav-r">
       <span id="admClock" style="color:var(--gray);font-size:0.78rem;display:none"></span>
       <div style="position:relative">
-        <button class="icon-btn" id="admNotifBtn" onclick="toggleAdminNotif()" type="button">🔔
+        <button class="icon-btn" id="admNotifBtn" onclick="toggleAdminNotif()" type="button" aria-label="Notifications">🔔
           <span class="notif-badge" id="admNotifBadge" style="display:none">0</span>
         </button>
       </div>
-      <button class="icon-btn" id="admThemeBtn" type="button">☀️</button>
-      <button class="btn btn-ghost btn-sm" onclick="showPage('mainSite')" type="button">← Site</button>
-      <button class="btn btn-red btn-sm" onclick="adminLogout()" type="button">🚪 Logout</button>
+      <button class="icon-btn" id="admThemeBtn" type="button" aria-label="Toggle theme">☀️</button>
+      <button class="btn btn-ghost btn-sm rft-admin-desktop-action" onclick="showPage('mainSite')" type="button">← Site</button>
+      <button class="btn btn-red btn-sm rft-admin-desktop-action" onclick="adminLogout()" type="button">🚪 Logout</button>
     </div>
   </div>
 
@@ -4359,54 +4392,89 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
       <a onclick="showPanel('social')" style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;cursor:pointer;font-size:0.85rem;color:var(--gray);text-decoration:none;transition:all 0.2s;-webkit-tap-highlight-color:transparent"><span style="font-size:1rem">📱</span> Social Media</a>
       </ul>
     </nav>
+    <div class="adm-sidebar-footer" aria-label="Account actions">
+      <button type="button" onclick="window.rftToggleTheme&&window.rftToggleTheme()">☀️ Toggle appearance</button>
+      <button type="button" onclick="showPage('mainSite')">🌐 View website</button>
+      <button type="button" class="rft-sidebar-logout" onclick="adminLogout()">↪ Sign out</button>
+    </div>
     <div class="adm-content">
 
       <!-- OVERVIEW -->
       <div class="dash-panel active" id="panel-overview">
         <div class="panel-title">📊 Dashboard Overview</div>
-        <div class="widgets-grid">
-          <div class="stat-widget"><span class="stat-widget-ico">📋</span><div class="stat-widget-val" id="ovAppTotal">0</div><div class="stat-widget-lbl">Total Applications</div><div class="stat-widget-chg up">↑ Live</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">🕐</span><div class="stat-widget-val" id="ovAppToday">0</div><div class="stat-widget-lbl">Applications Today</div><div class="stat-widget-chg up">↑ Real-time</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">⏳</span><div class="stat-widget-val" id="ovPending">0</div><div class="stat-widget-lbl">Pending</div><div class="stat-widget-chg dn">Needs review</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">✅</span><div class="stat-widget-val" id="ovApproved">0</div><div class="stat-widget-lbl">Approved</div><div class="stat-widget-chg up">↑ Growing</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">👥</span><div class="stat-widget-val" data-count="24">0</div><div class="stat-widget-lbl">Total Clients</div><div class="stat-widget-chg up">↑ 4 this month</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">📧</span><div class="stat-widget-val" id="ovEmailSent">0</div><div class="stat-widget-lbl">Emails Sent</div><div class="stat-widget-chg up">↑ Active</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">🎯</span><div class="stat-widget-val" id="ovPromos">0</div><div class="stat-widget-lbl">Active Promotions</div><div class="stat-widget-chg up">↑ Running</div></div>
-          <div class="stat-widget"><span class="stat-widget-ico">👁️</span><div class="stat-widget-val" data-count="12450">0</div><div class="stat-widget-lbl">Website Visitors</div><div class="stat-widget-chg up">↑ 34% today</div></div>
+        <div class="widgets-grid" id="rftLiveStatsGrid" aria-live="polite">
+          <div class="stat-widget"><span class="stat-widget-ico">📋</span><div class="stat-widget-val" id="ovAppTotal">—</div><div class="stat-widget-lbl">Total Requests</div><div class="stat-widget-chg">From Supabase</div></div>
+          <div class="stat-widget"><span class="stat-widget-ico">🕐</span><div class="stat-widget-val" id="ovAppToday">—</div><div class="stat-widget-lbl">Submissions Today</div><div class="stat-widget-chg">From Supabase</div></div>
+          <div class="stat-widget"><span class="stat-widget-ico">⏳</span><div class="stat-widget-val" id="ovPending">—</div><div class="stat-widget-lbl">Awaiting Review</div><div class="stat-widget-chg">New / Reviewing</div></div>
+          <div class="stat-widget"><span class="stat-widget-ico">🚀</span><div class="stat-widget-val" id="ovActiveProjects">—</div><div class="stat-widget-lbl">Active Projects</div><div class="stat-widget-chg">Approved / In Progress</div></div>
         </div>
-        <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:12px">🖥️ System Health</h3>
-        <div class="sys-grid">
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div></div><div class="sys-lbl">Website</div><div class="sys-val">Online · 99.9% uptime</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div></div><div class="sys-lbl">Database</div><div class="sys-val">Connected · Healthy</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot blue"></div></div><div class="sys-lbl">AI API</div><div class="sys-val">Active · Claude Sonnet</div></div>
-          <div class="sys-item"><div class="sys-status"><div class="sys-dot green"></div></div><div class="sys-lbl">Security</div><div class="sys-val">No threats detected</div></div>
+        <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.95rem;margin:20px 0 12px">🖥️ Live Service Health</h3>
+        <div class="sys-grid" id="rftSystemHealth">
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Supabase Database</div><div class="sys-val" id="sysDatabase">Checking…</div></div>
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Request API</div><div class="sys-val" id="sysRequestApi">Checking…</div></div>
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Email Provider</div><div class="sys-val" id="sysEmail">Checking…</div></div>
+          <div class="sys-item"><div class="sys-status"><div class="sys-dot"></div></div><div class="sys-lbl">Push Notifications</div><div class="sys-val" id="sysPush">Checking…</div></div>
         </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px">
+          <h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.95rem;margin:0">📋 Recent Submissions</h3>
+          <button class="btn btn-outline btn-sm" type="button" onclick="window.refreshDashboardOverview&&window.refreshDashboardOverview()">↻ Refresh data</button>
+        </div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Request</th><th>Contact</th><th>Type</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody id="rftRecentSubmissions"><tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Waiting for live backend data…</td></tr></tbody>
+        </table></div>
         <script>
-// Wire overview stats to live DB
-function updateOverviewWidgets() {
-  var apps = typeof DB !== "undefined" ? DB.get("applications") : [];
-  var emails = typeof DB !== "undefined" ? DB.get("emailHistory") : [];
-  var promos = typeof DB !== "undefined" ? (DB.get("flashDeals").filter(function(d){return d.status==="active"&&new Date(d.end)>new Date();}).length + DB.get("banners").filter(function(b){return b.status==="active";}).length + DB.get("announcements").filter(function(a){return a.status==="active";}).length) : 0;
-  var today = apps.filter(function(a){return new Date(a.date).toDateString()===new Date().toDateString();}).length;
-  var pending = apps.filter(function(a){return a.status==="pending";}).length;
-  var approved = apps.filter(function(a){return a.status==="approved";}).length;
-  var ids = ["ovAppTotal","ovAppToday","ovPending","ovApproved","ovEmailSent","ovPromos"];
-  var vals = [apps.length, today, pending, approved, emails.length, promos];
-  ids.forEach(function(id,i){var el=document.getElementById(id);if(el)el.textContent=vals[i];});
-  // Also sync application panel stats
-  ["appTotal","appToday","appPending","appApproved"].forEach(function(id,i){var el=document.getElementById(id);if(el)el.textContent=[apps.length,today,pending,approved][i];});
+function updateOverviewWidgets(stats) {
+  if (stats) window.RFT_DASHBOARD_STATS = stats;
+  var data = window.RFT_DASHBOARD_STATS;
+  if (!data || !data.counts) return;
+  var counts = data.counts;
+  var values = {
+    ovAppTotal: counts.total_requests,
+    ovAppToday: counts.submissions_today,
+    ovPending: counts.awaiting_review,
+    ovActiveProjects: counts.active_projects
+  };
+  Object.keys(values).forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = Number(values[id] || 0).toLocaleString();
+  });
+  var services = data.services || {};
+  function health(id, value) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var item = el.closest('.sys-item');
+    var dot = item && item.querySelector('.sys-dot');
+    var ok = value === 'connected' || value === 'configured';
+    el.textContent = value === 'connected' ? 'Connected' : value === 'configured' ? 'Configured' : 'Not configured';
+    if (dot) dot.className = 'sys-dot ' + (ok ? 'green' : 'amber');
+  }
+  health('sysDatabase', services.database);
+  health('sysRequestApi', services.request_api);
+  health('sysEmail', services.email);
+  health('sysPush', services.push);
+  var body = document.getElementById('rftRecentSubmissions');
+  if (body) {
+    body.replaceChildren();
+    var rows = Array.isArray(data.recent) ? data.recent : [];
+    if (!rows.length) {
+      var empty = document.createElement('tr'), cell = document.createElement('td');
+      cell.colSpan = 5; cell.textContent = 'No submissions have reached the central database yet.';
+      cell.style.cssText = 'text-align:center;padding:24px;color:var(--muted)';
+      empty.appendChild(cell); body.appendChild(empty);
+    } else rows.forEach(function(row) {
+      var tr = document.createElement('tr');
+      [row.request_number ? '#' + row.request_number : '—', row.full_name || row.email || '—',
+       row.project_name || row.project_type || (row.source === 'contact' ? 'Contact message' : 'Project request'),
+       String(row.status || 'new').replace(/_/g, ' '),
+       row.created_at ? new Date(row.created_at).toLocaleString() : '—'].forEach(function(value) {
+        var td = document.createElement('td'); td.textContent = String(value); tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
 }
 </script>
-<h3 style="font-family:Space Grotesk,sans-serif;font-weight:700;font-size:0.95rem;margin:20px 0 12px">📋 Recent Activity</h3>
-        <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>Client</th><th>Project</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
-          <tbody>
-            <tr><td>Aminata M.</td><td>MarketLink App</td><td><span class="sbadge s-done">Completed</span></td><td>Jun 15</td><td><button class="btn btn-outline btn-sm" onclick="showPanel('projects')" type="button">View</button></td></tr>
-            <tr><td>Omar K.</td><td>SwiftPay Platform</td><td><span class="sbadge s-act">In Progress</span></td><td>Jun 12</td><td><button class="btn btn-outline btn-sm" onclick="showPanel('projects')" type="button">View</button></td></tr>
-            <tr><td>Fatou D.</td><td>AI Chatbot</td><td><span class="sbadge s-pend">Pending</span></td><td>Jun 18</td><td><button class="btn btn-outline btn-sm" onclick="showPanel('projects')" type="button">View</button></td></tr>
-            <tr><td>Lamin J.</td><td>Delivery App</td><td><span class="sbadge s-new">New Request</span></td><td>Jun 18</td><td><button class="btn btn-outline btn-sm" onclick="showPanel('projects')" type="button">View</button></td></tr>
-          </tbody>
-        </table></div>
       </div>
 
       <!-- CLIENTS -->
