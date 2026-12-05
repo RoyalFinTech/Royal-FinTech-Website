@@ -4588,7 +4588,7 @@ function updateOverviewWidgets(stats) {
           <div class="kpi"><span class="kpi-ico">🕐</span><div class="kpi-val" id="analyticsTodayRequests">—</div><div class="kpi-lbl">Submissions today</div></div>
         </div>
         <div id="rftAnalyticsData"><div class="req-section-card" style="padding:20px">Loading first-party traffic analytics…</div></div>
-        <p style="font-size:.76rem;color:var(--muted);margin-top:12px;line-height:1.5">Traffic collection starts after this release is live. Historical visitor counts are not reconstructed. Analytics uses anonymous session IDs and does not store IP addresses, email addresses or raw browser identifiers.</p>
+        <p style="font-size:.76rem;color:var(--muted);margin-top:12px;line-height:1.5">This panel shows privacy-minimized first-party traffic recorded since tracking was activated. Historical visits before activation are not reconstructed. Unique sessions are not a count of individual people. Analytics uses anonymous session IDs and does not store IP addresses, email addresses or raw browser identifiers.</p>
       </div>
 
       <!-- REVENUE -->
@@ -9435,7 +9435,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var totals=data.totals||{};
       host.replaceChildren();
       var grid=document.createElement('div');grid.className='kpi-grid';grid.style.marginBottom='16px';
-      [['👁️','Pageviews',totals.pageviews],['📅','Pageviews today',totals.pageviews_today],['👤','Unique visitors · 30 days',totals.unique_sessions_30d],['📡','Tracked events · 30 days',totals.tracked_events_30d]].forEach(function(item){
+      [['👁️','Pageviews',totals.pageviews],['📅','Pageviews today',totals.pageviews_today],['👤','Unique sessions · 30 days',totals.unique_sessions_30d],['📡','Tracked events · 30 days',totals.tracked_events_30d]].forEach(function(item){
         var card=document.createElement('div');card.className='kpi';
         var ico=document.createElement('span');ico.className='kpi-ico';ico.textContent=item[0];
         var val=document.createElement('div');val.className='kpi-val';val.textContent=Number(item[2]||0).toLocaleString();
