@@ -35,8 +35,10 @@ check('all inline JavaScript compiles', () => {
 });
 
 check('Supabase browser helper registers the root-hosted push worker at the GitHub Pages project scope', () => {
-  assert.match(apiClient, /serviceWorkerPath:\s*"\/Royal-FinTech-Website\/royal-fintech-push-sw\.js"/);
-  assert.match(apiClient, /serviceWorkerScope:\s*"\/Royal-FinTech-Website\/"/);
+  assert.match(apiClient, /serviceWorkerPath:\s*\(window\.location\.hostname === "royalfintech\.github\.io" \? "\/Royal-FinTech-Website\/" : "\/"\) \+ "royal-fintech-push-sw\.js"/);
+  assert.match(apiClient, /serviceWorkerScope:\s*window\.location\.hostname === "royalfintech\.github\.io" \? "\/Royal-FinTech-Website\/" : "\/"/);
+  assert.match(apiClient, /serviceWorkerPath:[\s\S]*?royal-fintech-push-sw\.js/);
+  assert.match(apiClient, /serviceWorkerScope:[\s\S]*?\//);
   assert.match(apiClient, /navigator\.serviceWorker\.register\(CONFIG\.serviceWorkerPath,\s*\{\s*scope:\s*CONFIG\.serviceWorkerScope\s*\}\)/);
   assert.match(pushWorker, /self\.addEventListener\("push"/);
   assert.match(pushWorker, /self\.addEventListener\("notificationclick"/);
