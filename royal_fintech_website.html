@@ -4933,7 +4933,7 @@ function showPage(id) {
     updateDashSession();
     startClock();
     setTimeout(function() { initRevChart(); animBars(); }, 200);
-    pushAdminNotif('🔐 Admin login', 'Successful login at ' + new Date().toLocaleTimeString());
+    if (typeof window.refreshSupabaseNotifications === 'function') window.refreshSupabaseNotifications();
   }
   if (id === 'adminLogin') {
     if (isAuth()) { showPage('adminDash'); return; }
@@ -5624,7 +5624,7 @@ function showPanel(id) {
   if (id === 'social') setTimeout(function() { try { renderSocialPanel(); } catch(e) {} }, 100);
   if (id === 'clients') setTimeout(function() { try { renderClientTable(); } catch(e) {} }, 100);
   if (id === 'messages') setTimeout(function() { if(window.refreshSupabaseMessages)window.refreshSupabaseMessages();else renderMessagesPanel(); }, 100);
-  if (id === 'overview') setTimeout(function() { if(window.refreshDashboardOverview)window.refreshDashboardOverview(); }, 80);
+  if (id === 'overview' || id === 'system' || id === 'analytics') setTimeout(function() { if(window.refreshDashboardOverview)window.refreshDashboardOverview(); }, 80);
 }
 
 // ============================================================
@@ -5821,10 +5821,18 @@ function markAllRead() {
   if (badge) badge.style.display = 'none';
   renderNotifs();
 }
-function markAllAdminRead() {
-  adminNotifs.forEach(function(n) { n.unread = false; }); admNotifCount = 0;
-  const badge = document.getElementById('admNotifBadge');
-  if (badge) badge.style.display = 'none';
+async function markAllAdminRead() {
+  var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+  if(window.RFAppRequests&&token){
+    var unread=adminNotifs.filter(function(n){return n.unread&&n.serverId;});
+    for(var i=0;i<unread.length;i++){
+      try{await window.RFAppRequests.markNotificationRead({accessToken:token,id:unread[i].serverId});unread[i].unread=false;}
+      catch(error){console.error('[Royal FinTech] Notification read update failed:',error);}
+    }
+  }
+  adminNotifs.forEach(function(n){n.unread=false;});admNotifCount=0;
+  const badge=document.getElementById('admNotifBadge');
+  if(badge)badge.style.display='none';
   renderAdminNotifs();
 }
 
@@ -5842,7 +5850,7 @@ function toggleAdminNotif() {
   var p = document.getElementById('admNotifPanel');
   if (!p) return;
   p.classList.toggle('open');
-  // FIX 5: null guard
+  if(p.classList.contains('open')&&window.refreshSupabaseNotifications)window.refreshSupabaseNotifications();
   var np = document.getElementById('notifPanel');
   if (np) np.classList.remove('open');
 }
@@ -9793,6 +9801,30 @@ document.addEventListener('DOMContentLoaded', function() {
       console.error('[Royal FinTech] Live dashboard stats failed:',error);
       ['ovAppTotal','ovAppToday','ovPending','ovActiveProjects'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='—';});
       if(typeof showToast==='function')showToast('Live dashboard data could not be loaded. Statistics are not being replaced with sample values.','error');
+      throw error;
+    }
+  };
+  window.refreshSupabaseNotifications=async function(){
+    var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+    if(!token||!window.RFAppRequests)return;
+    var body=document.getElementById('admNotifBody');
+    if(body)body.textContent='Loading notifications…';
+    try{
+      var result=await window.RFAppRequests.notifications(token);
+      var rows=Array.isArray(result.data)?result.data:[];
+      adminNotifs=rows.map(function(row){return {
+        serverId:row.id,title:row.title||'Royal FinTech update',msg:row.body||'',
+        time:row.created_at?new Date(row.created_at).toLocaleString():'',
+        unread:!row.read_at
+      };});
+      admNotifCount=adminNotifs.filter(function(item){return item.unread;}).length;
+      var badge=document.getElementById('admNotifBadge');
+      if(badge){badge.style.display=admNotifCount?'flex':'none';badge.textContent=admNotifCount>9?'9+':String(admNotifCount);}
+      if(typeof renderAdminNotifs==='function')renderAdminNotifs();
+      return adminNotifs;
+    }catch(error){
+      console.error('[Royal FinTech] Central admin notifications failed:',error);
+      if(body)body.textContent='Could not load notifications from the central database.';
       throw error;
     }
   };
