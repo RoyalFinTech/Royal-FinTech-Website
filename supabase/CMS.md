@@ -4,8 +4,9 @@ The shared CMS uses the production Supabase project `lqpfyanfbyafnfmexmuu` and t
 
 ## Browser files
 - `supabase/cms-client.js` — browser-safe client using the Supabase publishable key.
-- `supabase/cms-admin.js` — Website Control editor interactions.
-- `royal_fintech_website.html` loads both scripts after `app-requests-client.js`.
+- `supabase/cms-admin.js` — Website Control editor, publish lifecycle and history controls.
+- `supabase/cms-public.js` — public homepage hydration from published records and public company settings.
+- `royal_fintech_website.html` loads the CMS client, public hydrator and admin editor after `app-requests-client.js`.
 
 No service-role key is shipped to the browser. The Edge Function validates the bearer token with Supabase Auth and authorizes only trusted `app_metadata.role = admin` or `app_metadata.roles` containing `admin`.
 
@@ -29,6 +30,9 @@ The API is deliberately server-mediated. CMS tables have RLS enabled, with no di
 - CMS Edge Function deployed and active as version 2.
 - The Website Control editor can save drafts, publish selected records, list saved records, and save the company profile setting.
 - Public API reads published records and public settings only.
-- The public website's existing hard-coded sections are not yet dynamically hydrated from CMS records. Wire individual public components to `RFCMS.publicContent()` and `RFCMS.publicSettings()` in a separate rendering pass before claiming public-site content changes are live.
-- Complete authenticated browser testing for create, edit, publish, unpublish, archive, and settings persistence before merging.
+- Public homepage hydration now reads published records and public settings on page load. Supported mappings are `homepage.hero` (type `section`), individual `service` records, individual `product` records, `announcement` records, `site.seo` / `homepage.seo` records, and the public `company.profile` setting.
+- Empty CMS results deliberately leave the existing branded website content and existing product catalogue untouched. CMS content is applied with DOM text APIs rather than injecting administrator JSON as HTML.
+- The Website Control list now exposes Publish, Unpublish, Archive and publication History actions according to record state.
+- CMS scripts are included in the JavaScript validation workflow and the frontend smoke test checks the public hydration wiring and admin lifecycle controls.
+- Still required: authenticated browser E2E for create/edit/publish/unpublish/archive/settings; actual public browser verification with a real published record; real media upload verification; Render deploy/browser smoke tests; and leaked-password protection configuration before production release.
 - Do not insert placeholder/demo company or content records during testing.
