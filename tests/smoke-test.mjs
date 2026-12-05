@@ -6,6 +6,8 @@ const htmlPath = resolve(process.cwd(), 'royal_fintech_website.html');
 const html = readFileSync(htmlPath, 'utf8');
 const apiClient = readFileSync(resolve(process.cwd(), 'supabase/app-requests-client.js'), 'utf8');
 const pushWorker = readFileSync(resolve(process.cwd(), 'royal-fintech-push-sw.js'), 'utf8');
+const cmsPublic = readFileSync(resolve(process.cwd(), 'supabase/cms-public.js'), 'utf8');
+const cmsAdmin = readFileSync(resolve(process.cwd(), 'supabase/cms-admin.js'), 'utf8');
 const passed = [];
 function check(name, fn) {
   fn();
@@ -61,6 +63,21 @@ check('Supabase browser helper registers the root-hosted push worker at the GitH
   assert.match(pushWorker, /self\.addEventListener\("push"/);
   assert.match(pushWorker, /self\.addEventListener\("notificationclick"/);
   assert.doesNotMatch(apiClient, /SERVICE_ROLE_KEY|service_role/i, 'Service-role credentials must never appear in browser code');
+});
+
+check('public CMS hydration is wired without replacing the existing website when CMS is empty', () => {
+  assert.match(html, /<script src="supabase\/cms-public\.js"><\/script>/);
+  assert.match(html, /window\._RFT_CMS_PRODUCTS \|\| window\._RFT_DEFAULT_PRODUCTS/);
+  assert.match(cmsPublic, /RFCMS\.publicContent/);
+  assert.match(cmsPublic, /RFCMS\.publicSettings/);
+  assert.match(cmsPublic, /content_type==="service"/);
+  assert.match(cmsPublic, /content_type==="product"/);
+  assert.match(cmsPublic, /company\.profile/);
+  assert.match(cmsPublic, /site\.seo|homepage\.seo/);
+  assert.match(cmsPublic, /keeping existing website content/);
+  assert.match(cmsAdmin, /Unpublish/);
+  assert.match(cmsAdmin, /Archive/);
+  assert.match(cmsAdmin, /Publication history/);
 });
 
 check('official logo source and primary branding references exist', () => {
