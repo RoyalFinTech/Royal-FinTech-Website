@@ -81,7 +81,7 @@ async function hydrate(){
   applyProducts(items.filter(function(x){return x.content_type==="product";}));
   applyAnnouncements(items.filter(function(x){return x.content_type==="announcement";}));
   var company=settings.find(function(x){return x.setting_key==="company.profile";});
-  if(company)applyCompany(company.setting_value);
+  applyCompany(company?company.setting_value:{});
   var seo=items.find(function(x){return x.content_type==="seo"&&(x.content_key==="site.seo"||x.content_key==="homepage.seo");});
   if(seo)applySeo(seo);
   window.dispatchEvent(new CustomEvent("rft:cms-hydrated",{detail:{contentCount:items.length,settingsCount:settings.length}}));
