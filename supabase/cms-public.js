@@ -50,7 +50,13 @@ function applyCompany(value){
  if(email)document.querySelectorAll('a[href^="mailto:"]').forEach(function(a){a.href="mailto:"+email;if(a.textContent.indexOf("@")>=0)a.textContent="📧 "+email;});
  if(address){var map="https://maps.google.com/?q="+encodeURIComponent(address);document.querySelectorAll('a[href*="maps.google.com"]').forEach(function(a){a.href=map;if(a.textContent.indexOf("📍")>=0)a.textContent="📍 "+address;});}
  var socials=value.socials&&typeof value.socials==="object"?value.socials:{};
- Object.keys(socials).forEach(function(key){var url=safeUrl(socials[key]);if(!url)return;document.querySelectorAll('[data-social="'+key.replace(/[^a-z0-9_-]/gi,"")+'"]').forEach(function(a){a.href=url;a.style.display="";a.removeAttribute("aria-hidden");});});
+ ["facebook","instagram","linkedin","tiktok","youtube","x"].forEach(function(key){
+  var url=safeUrl(socials[key]);
+  document.querySelectorAll('[data-social="'+key+'"]').forEach(function(a){
+   if(url){a.href=url;a.style.display="";a.removeAttribute("aria-hidden");}
+   else{a.style.display="none";a.setAttribute("aria-hidden","true");a.removeAttribute("href");}
+  });
+ });
 }
 function applySeo(item){
  var c=item.content||{},title=txt(c.title,item.title);if(title)document.title=title;
