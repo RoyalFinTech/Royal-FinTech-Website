@@ -75,6 +75,8 @@ check('public CMS hydration is wired without replacing the existing website when
   assert.match(cmsPublic, /company\.profile/);
   assert.match(cmsPublic, /site\.seo|homepage\.seo/);
   assert.match(cmsPublic, /keeping existing website content/);
+  assert.match(cmsPublic, /setInterval\(hydrate,60000\)/, "Public announcements should refresh while visitors stay on the page");
+  assert.match(html, /__rftAdminNotificationPoll[\s\S]{0,700}30000/, "Admin inbox should refresh while the dashboard is open");
   assert.match(cmsAdmin, /Unpublish/);
   assert.match(cmsAdmin, /Archive/);
   assert.match(cmsAdmin, /Publication history/);
