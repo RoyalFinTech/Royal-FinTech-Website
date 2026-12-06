@@ -61,7 +61,7 @@ window.rftCmsSave=async function(){
  }catch(error){status(error.message||"Could not save CMS draft.",true);}
 };
 window.rftCmsPublish=async function(){try{if(!token()||!selectedId)throw new Error("Select and save a draft before publishing.");await changeState("publish",selectedId);}catch(error){status(error.message||"Could not publish content.",true);}};
-var rftCompanyCache={name:"Royal FinTech Company",email:"royalfintechcompany@gmail.com",phone:"+220 4071510",address:"98M4+25R Royal Africa Holdings, OIC Rd, Old Yundum, The Gambia",website:"https://royalfintech.github.io",socials:{}};
+var rftCompanyCache={name:"Royal FinTech Company",email:"royalfintechcompany@gmail.com",phone:"+220 87 407 1510",address:"98M4+25R Royal Africa Holdings, OIC Rd, Old Yundum, The Gambia",website:"https://royalfintech.github.io",socials:{}};
 function rftCompanyStatus(message,isError){["rftSocialStatus","rftCmsStatus"].forEach(function(id){var n=byId(id);if(n){n.textContent=message;n.style.color=isError?"#d97757":"var(--muted)";}});}
 function rftSetCompanyFields(value){rftCompanyCache=value||rftCompanyCache;set("rftCompanyName",rftCompanyCache.name||"");set("rftCompanyEmail",rftCompanyCache.email||"");set("rftCompanyPhone",rftCompanyCache.phone||"");set("rftCompanyWebsite",rftCompanyCache.website||"");set("rftCompanyAddress",rftCompanyCache.address||"");set("rftCompanyDescription",rftCompanyCache.description||rftCompanyCache.about||"");set("rftCompanyTagline",rftCompanyCache.tagline||"");var s=rftCompanyCache.socials||{};Object.keys({facebook:1,instagram:1,linkedin:1,tiktok:1,youtube:1,x:1}).forEach(function(k){set("rftSocial"+k.charAt(0).toUpperCase()+k.slice(1),s[k]||"");});}
 window.rftCmsLoadCompany=async function(){
