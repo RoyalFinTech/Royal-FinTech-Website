@@ -47,6 +47,7 @@ function applyCompany(value){
  var foot=node(".foot-desc");setText(foot,value.tagline);
  var phone=txt(value.phone,""),email=txt(value.email,""),address=txt(value.address,"");
  if(phone)document.querySelectorAll('a[href^="tel:"]').forEach(function(a){a.href="tel:"+phone.replace(/[^+0-9]/g,"");if(a.textContent.indexOf("📞")>=0)a.textContent="📞 "+phone;});
+ if(phone){var digits=phone.replace(/\D/g,"");document.querySelectorAll('a[href*="wa.me/"]').forEach(function(a){a.href="https://wa.me/"+digits;});}
  if(email)document.querySelectorAll('a[href^="mailto:"]').forEach(function(a){a.href="mailto:"+email;if(a.textContent.indexOf("@")>=0)a.textContent="📧 "+email;});
  if(address){var map="https://maps.google.com/?q="+encodeURIComponent(address);document.querySelectorAll('a[href*="maps.google.com"]').forEach(function(a){a.href=map;if(a.textContent.indexOf("📍")>=0)a.textContent="📍 "+address;});}
  var socials=value.socials&&typeof value.socials==="object"?value.socials:{};
