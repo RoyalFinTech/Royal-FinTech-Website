@@ -90,4 +90,6 @@ async function hydrate(){
 }
 window.RFT_PUBLIC_CMS=Object.freeze({refresh:hydrate});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hydrate,{once:true});else hydrate();
+// Refresh published notices periodically so visitors see admin announcements without reloading.
+window.setInterval(hydrate,60000);
 })(window,document);
