@@ -9873,6 +9873,22 @@ document.addEventListener('DOMContentLoaded', function() {
       throw error;
     }
   };
+  // Keep the administrator inbox current while the dashboard is open.
+  if(!window.__rftAdminNotificationPoll){
+    window.__rftAdminNotificationPoll=window.setInterval(function(){
+      var dash=document.getElementById('adminDash');
+      var token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+      if(dash&&dash.style.display!=='none'&&token&&document.visibilityState==='visible'&&typeof window.refreshSupabaseNotifications==='function'){
+        window.refreshSupabaseNotifications().catch(function(error){console.warn('[Royal FinTech] Notification refresh will retry:',error&&error.message?error.message:'unavailable');});
+      }
+    },30000);
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState==='visible'&&typeof window.refreshSupabaseNotifications==='function'){
+        var dash=document.getElementById('adminDash'),token='';try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
+        if(dash&&dash.style.display!=='none'&&token)window.refreshSupabaseNotifications().catch(function(){});
+      }
+    });
+  }
   window.refreshSupabaseMessages=async function(){
     var token='';
     try{token=sessionStorage.getItem('rft_admin_access_token')||'';}catch(e){}
