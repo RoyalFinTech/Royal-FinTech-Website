@@ -162,7 +162,7 @@ check('footer wordmark, contact links and readable contrast are explicitly style
   assert.match(html, /footer \.foot-wordmark-main strong\{color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important/);
   assert.match(html, /footer \.foot-wordmark-main\{[^}]*color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important/);
   assert.match(html, /href="tel:\+220874071510"/);
-  assert.match(html, /href="https:\/\/wa\.me\/220874071510"/);
+  assert.match(html, /href="https:\/\/wa\.me\/220874071510(?:\?text=[^"]*)?"/);
   assert.match(html, /href="mailto:royalfintechcompany@gmail\.com"/);
 });
 
