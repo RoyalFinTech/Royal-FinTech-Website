@@ -120,5 +120,6 @@ document.addEventListener("click",function(event){
  if(target.closest("#adminNavWebsite"))setTimeout(function(){window.rftCmsRefresh();},100);
  var link=target.closest("a");
  if(link&&/showPanel\(['"]marketing['"]\)/.test(link.getAttribute("onclick")||""))setTimeout(function(){window.rftMarketingCampaignRefresh();},100);
+ if(link&&String(link.getAttribute("onclick")||"").indexOf("showPanel('social')")>=0)setTimeout(function(){window.rftCmsLoadCompany();},100);
 });
 })(window,document);
