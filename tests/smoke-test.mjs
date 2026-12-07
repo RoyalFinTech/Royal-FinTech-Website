@@ -68,7 +68,7 @@ check('Supabase browser helper registers the root-hosted push worker at the GitH
 });
 
 check('browser request actions match the live server-side request handlers', () => {
-  const actions = [...apiClient.matchAll(/endpoint\\(CONFIG\\.requestFunction, ["']action=([a-z_]+)["']/g)].map((match) => match[1]);
+  const actions = [...apiClient.matchAll(/endpoint\(CONFIG\.requestFunction, ["']action=([a-z_]+)["']/g)].map((match) => match[1]);
   assert.ok(actions.length >= 20, `Expected the full request API surface, found ${actions.length}`);
   for (const action of actions) {
     assert.ok(requestBackend.includes(`action === "${action}"`), `Browser action has no server handler: ${action}`);
