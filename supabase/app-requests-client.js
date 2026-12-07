@@ -121,15 +121,16 @@
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_list"), { headers: headers(accessToken) }));
   }
-  async function mediaUploadUrl({ accessToken, file_name, mime_type, file_size } = {}) {
+  async function mediaUploadUrl({ accessToken, file_name, mime_type, file_size, visibility } = {}) {
     if (!accessToken) throw new Error("Please sign in with an authorized administrator account.");
     return parseResponse(await fetch(endpoint(CONFIG.requestFunction, "action=media_upload_url"), {
-      method: "POST", headers: headers(accessToken), body: JSON.stringify({ file_name, mime_type, file_size })
+      method: "POST", headers: headers(accessToken), body: JSON.stringify({ file_name, mime_type, file_size, visibility })
     }));
   }
-  async function uploadMediaObject({ accessToken, path, token, file } = {}) {
+  async function uploadMediaObject({ accessToken, path, token, file, bucket } = {}) {
     if (!accessToken || !path || !token || !file) throw new Error("A signed upload and file are required.");
-    const url = CONFIG.url + "/storage/v1/object/upload/sign/royal-media/" +
+    const storageBucket = bucket === "royal-public-media" ? "royal-public-media" : "royal-media";
+    const url = CONFIG.url + "/storage/v1/object/upload/sign/" + storageBucket + "/" +
       path.split("/").map(encodeURIComponent).join("/") + "?token=" + encodeURIComponent(token);
     const response = await fetch(url, {
       method: "PUT",
