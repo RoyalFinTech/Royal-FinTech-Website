@@ -15,6 +15,10 @@ window.rftCmsPreview=function(){
  var body=document.createElement("div"),heading=document.createElement("strong"),description=document.createElement("small");
  heading.textContent=val("rftCmsVisualHeading")||"Your content preview";description.textContent=val("rftCmsVisualDescription")||"Your image, video and wording will appear here as you prepare the draft.";
  body.append(heading,description);host.append(icon,body);
+ function safePreview(value){try{var u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:"";}catch(e){return "";}}
+ var imageUrl=safePreview(val("rftCmsVisualImageUrl")),videoUrl=safePreview(val("rftCmsVisualVideoUrl"));
+ if(videoUrl){var video=document.createElement("video");video.src=videoUrl;video.controls=true;video.playsInline=true;video.preload="metadata";if(imageUrl)video.poster=imageUrl;video.className="rft-cms-preview-media";host.appendChild(video);}
+ else if(imageUrl){var image=document.createElement("img");image.src=imageUrl;image.alt=val("rftCmsVisualAlt")||"Content image preview";image.loading="lazy";image.className="rft-cms-preview-media";host.appendChild(image);}
 };
 window.rftCmsAttachMedia=function(asset){
  if(!asset||asset.visibility!=="public"||!asset.public_url){status("Make this file public before adding it to a public page.",true);return;}
