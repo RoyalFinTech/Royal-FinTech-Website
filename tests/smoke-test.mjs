@@ -8,6 +8,8 @@ const apiClient = readFileSync(resolve(process.cwd(), 'supabase/app-requests-cli
 const pushWorker = readFileSync(resolve(process.cwd(), 'royal-fintech-push-sw.js'), 'utf8');
 const cmsPublic = readFileSync(resolve(process.cwd(), 'supabase/cms-public.js'), 'utf8');
 const cmsAdmin = readFileSync(resolve(process.cwd(), 'supabase/cms-admin.js'), 'utf8');
+const requestBackend = readFileSync(resolve(process.cwd(), 'supabase/functions/app-requests/index.ts'), 'utf8');
+const pushBackend = readFileSync(resolve(process.cwd(), 'supabase/functions/admin-push/index.ts'), 'utf8');
 const passed = [];
 function check(name, fn) {
   fn();
@@ -63,6 +65,21 @@ check('Supabase browser helper registers the root-hosted push worker at the GitH
   assert.match(pushWorker, /self\.addEventListener\("push"/);
   assert.match(pushWorker, /self\.addEventListener\("notificationclick"/);
   assert.doesNotMatch(apiClient, /SERVICE_ROLE_KEY|service_role/i, 'Service-role credentials must never appear in browser code');
+});
+
+check('browser request actions match the live server-side request handlers', () => {
+  const actions = [...apiClient.matchAll(/endpoint\\(CONFIG\\.requestFunction, ["']action=([a-z_]+)["']/g)].map((match) => match[1]);
+  assert.ok(actions.length >= 20, `Expected the full request API surface, found ${actions.length}`);
+  for (const action of actions) {
+    assert.ok(requestBackend.includes(`action === "${action}"`), `Browser action has no server handler: ${action}`);
+  }
+  assert.match(requestBackend, /app_metadata/);
+  assert.match(requestBackend, /roles\.includes\("admin"\)/);
+  assert.match(requestBackend, /from\("admin_notifications"\)\.insert/);
+  assert.match(requestBackend, /from\("app_request_events"\)\.insert/);
+  assert.match(pushBackend, /VAPID_PUBLIC_KEY/);
+  assert.match(pushBackend, /VAPID_PRIVATE_KEY/);
+  assert.doesNotMatch(apiClient, /SERVICE_ROLE_KEY|service_role/i);
 });
 
 check('public CMS hydration is wired without replacing the existing website when CMS is empty', () => {
