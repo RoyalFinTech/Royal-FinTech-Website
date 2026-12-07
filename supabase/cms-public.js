@@ -21,6 +21,8 @@ function applyServices(items){
  var grid=node("#services .svc-grid");if(!grid||!items.length)return;
  var frag=document.createDocumentFragment();
  items.forEach(function(item){var c=item.content||{},card=document.createElement("div");card.className="svc-card rev";
+ var imageUrl=safeUrl(c.image_url||c.image||"");
+ if(imageUrl){var image=document.createElement("img");image.src=imageUrl;image.alt=txt(c.image_alt,item.title||"Royal FinTech service");image.loading="lazy";image.decoding="async";image.style.cssText="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:12px";card.appendChild(image);}
  var ico=document.createElement("div");ico.className="svc-ico";ico.textContent=txt(c.icon,"⚙️");
  var body=document.createElement("div");body.className="svc-body";
  var h=document.createElement("h3");h.textContent=txt(c.name||c.title,item.title||item.content_key);
@@ -33,13 +35,36 @@ function applyProducts(items){
  if(!items.length)return;
  var products=items.map(function(item,index){var c=item.content||{};return {
  id:txt(c.id,item.content_key.replace(/[^a-z0-9_-]/gi,"-")),name:txt(c.name||c.title,item.title||item.content_key),
- desc:txt(c.description||c.desc,""),tag:txt(c.tag||c.category,""),logo:safeUrl(c.logo)||"",
+ desc:txt(c.description||c.desc,""),tag:txt(c.tag||c.category,""),logo:safeUrl(c.image_url||c.logo)||"",
  status:["live","beta","soon","dev"].includes(c.status)?c.status:"live",
  features:Array.isArray(c.features)?c.features.filter(function(x){return typeof x==="string";}):[],
  link:safeUrl(c.link||c.website)||"",downloadLink:safeUrl(c.downloadLink)||""
  };});
  window._RFT_CMS_PRODUCTS=products;window._RFT_DEFAULT_PRODUCTS=products;
  if(typeof window.renderPublicProducts==="function")window.renderPublicProducts();
+}
+function applyShowcase(items){
+ var section=node("#showcase"),grid=node("#rftPublicShowcaseGrid"),nav=node("#navShowcaseLink");
+ if(!section||!grid)return;
+ var entries=items.filter(function(item){return item.content_type==="section"&&/^showcase\./.test(item.content_key||"");});
+ if(!entries.length){section.style.display="none";if(nav)nav.style.display="none";grid.replaceChildren();return;}
+ var frag=document.createDocumentFragment();
+ entries.forEach(function(item){
+  var c=item.content||{},imageUrl=safeUrl(c.image_url||c.image||""),videoUrl=safeUrl(c.video_url||""),link=safeUrl(c.button_url||c.link||"");
+  if(!imageUrl&&!videoUrl)return;
+  var card=document.createElement("article");card.className="rft-showcase-card";
+  if(videoUrl){var video=document.createElement("video");video.className="rft-showcase-media";video.controls=true;video.playsInline=true;video.preload="metadata";video.src=videoUrl;if(imageUrl)video.poster=imageUrl;video.setAttribute("aria-label",txt(c.image_alt,item.title||"Royal FinTech presentation video"));card.appendChild(video);}
+  else{var image=document.createElement("img");image.className="rft-showcase-media";image.src=imageUrl;image.alt=txt(c.image_alt,item.title||"Royal FinTech showcase");image.loading="lazy";image.decoding="async";card.appendChild(image);}
+  var copy=document.createElement("div");copy.className="rft-showcase-copy";
+  var heading=document.createElement("h3");heading.textContent=txt(c.title||c.name,item.title||"Royal FinTech showcase");
+  copy.appendChild(heading);
+  var description=txt(c.description||c.caption,"");if(description){var para=document.createElement("p");para.textContent=description;copy.appendChild(para);}
+  if(link){var button=document.createElement("a");button.href=link;button.textContent=txt(c.button_text,"Learn more");button.rel="noopener noreferrer";if(/^https?:/.test(link))button.target="_blank";copy.appendChild(button);}
+  card.appendChild(copy);frag.appendChild(card);
+ });
+ grid.replaceChildren(frag);
+ if(grid.children.length){section.style.display="block";if(nav)nav.style.display="";}
+ else{section.style.display="none";if(nav)nav.style.display="none";}
 }
 function applyCompany(value){
  if(!value||typeof value!=="object")return;
@@ -81,6 +106,7 @@ async function hydrate(){
   if(hero)applyHero(hero);
   applyServices(items.filter(function(x){return x.content_type==="service";}));
   applyProducts(items.filter(function(x){return x.content_type==="product";}));
+  applyShowcase(items);
   applyAnnouncements(items.filter(function(x){return x.content_type==="announcement";}));
   var company=settings.find(function(x){return x.setting_key==="company.profile";});
   applyCompany(company?company.setting_value:{});
