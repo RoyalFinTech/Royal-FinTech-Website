@@ -20,15 +20,27 @@ window.rftCmsPreview=function(){
  if(videoUrl){var video=document.createElement("video");video.src=videoUrl;video.controls=true;video.playsInline=true;video.preload="metadata";if(imageUrl)video.poster=imageUrl;video.className="rft-cms-preview-media";host.appendChild(video);}
  else if(imageUrl){var image=document.createElement("img");image.src=imageUrl;image.alt=val("rftCmsVisualAlt")||"Content image preview";image.loading="lazy";image.className="rft-cms-preview-media";host.appendChild(image);}
 };
-window.rftCmsAttachMedia=function(asset){
- if(!asset||asset.visibility!=="public"||!asset.public_url){status("Make this file public before adding it to a public page.",true);return;}
+window.rftCmsAttachMedia=async function(asset,destination){
+ if(!asset||asset.visibility!=="public"||!asset.public_url){status("Make this file public before adding it to a public page.",true);throw new Error("This file is still private.");}
+ if(destination!=="showcase")throw new Error("Please choose a supported public page destination.");
+ if(!window.RFCMS)throw new Error("The website content editor is not available.");
  var isVideo=String(asset.mime_type||"").indexOf("video/")===0;
+ if(!isVideo&&String(asset.mime_type||"").indexOf("image/")!==0)throw new Error("Only images and videos can be added to the public Showcase.");
+ var base=String(asset.file_name||"media").replace(/\\.[^.]+$/,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,72)||"media";
+ var key="showcase."+base+"-"+String(asset.id||"").replace(/-/g,"").slice(0,8);
+ var heading=asset.alt_text||base.replace(/-/g," ").replace(/\\b\\w/g,function(x){return x.toUpperCase();});
+ var content={title:heading,image_alt:asset.alt_text||heading,media_category:asset.category||"general"};
+ if(isVideo)content.video_url=asset.public_url;else content.image_url=asset.public_url;
+ set("rftCmsKey",key);set("rftCmsType","section");set("rftCmsLocale","en");set("rftCmsTitle",heading);set("rftCmsSlug","showcase/"+base);
+ set("rftCmsVisualHeading",heading);set("rftCmsVisualDescription","");set("rftCmsVisualIcon","✨");
  set(isVideo?"rftCmsVisualVideoUrl":"rftCmsVisualImageUrl",asset.public_url);
- if(!isVideo)set("rftCmsVisualAlt",asset.alt_text||asset.file_name||"");
- if(!val("rftCmsKey")){set("rftCmsKey","showcase."+String(asset.file_name||"media").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80));set("rftCmsType","section");}
- if(!val("rftCmsTitle"))set("rftCmsTitle",asset.alt_text||asset.file_name||"Royal FinTech showcase");
- if(!val("rftCmsVisualHeading"))set("rftCmsVisualHeading",asset.alt_text||asset.file_name||"");
- window.rftCmsPreview();if(typeof window.showPanel==="function")window.showPanel("website");status("Media added to the content editor. Add a title and description, save the draft, then publish when ready.");
+ if(!isVideo)set("rftCmsVisualAlt",asset.alt_text||heading);
+ set("rftCmsJson",JSON.stringify(content,null,2));window.rftCmsPreview();
+ var saved=await window.RFCMS.save({content_key:key,content_type:"section",locale:"en",title:heading,slug:"showcase/"+base,content:content},token());
+ selectedId=saved.data.id;if(byId("rftCmsPublishBtn"))byId("rftCmsPublishBtn").disabled=false;
+ if(typeof window.showPanel==="function")window.showPanel("website");
+ await window.rftCmsRefresh();
+ status("Showcase draft saved to Supabase. Review the heading and details, then choose Publish selected draft to make it visible on the public website.");
 };
 document.addEventListener("input",function(event){if(event.target&&/^rftCmsVisual/.test(event.target.id||""))window.rftCmsPreview();});
 
