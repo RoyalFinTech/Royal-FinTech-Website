@@ -3307,7 +3307,15 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 .rft-showcase-media{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#08152d}
 .rft-showcase-copy{padding:18px}.rft-showcase-copy h3{margin:0 0 8px;font-size:1.12rem}.rft-showcase-copy p{margin:0;color:var(--muted);line-height:1.65}
 .rft-showcase-copy a{display:inline-flex;margin-top:13px;padding:10px 15px;border-radius:999px;background:linear-gradient(120deg,#2563eb,#06b6d4);color:#fff;text-decoration:none;font-weight:700}
-@media(max-width:640px){.rft-cms-visual-grid,.rft-media-upload-grid{grid-template-columns:minmax(0,1fr)}.rft-media-upload-wide{grid-column:auto}.rft-cms-actions{display:grid;grid-template-columns:1fr}.rft-cms-actions .btn{width:100%;justify-content:center}.rft-public-showcase{padding:46px 0}.rft-public-showcase-grid{width:calc(100% - 28px);gap:14px}}
+@media(max-width:640px){#panel-website .rft-cms-meta-grid,#panel-website .rft-editor-grid{grid-template-columns:minmax(0,1fr)}#panel-website .rft-editor-grid .rft-editor-wide{grid-column:auto}.rft-cms-visual-grid,.rft-media-upload-grid{grid-template-columns:minmax(0,1fr)}.rft-media-upload-wide{grid-column:auto}.rft-cms-actions{display:grid;grid-template-columns:1fr}.rft-cms-actions .btn{width:100%;justify-content:center}.rft-public-showcase{padding:46px 0}.rft-public-showcase-grid{width:calc(100% - 28px);gap:14px}}
+/* Admin Website Control fields: stack labels above inputs and prevent phone-width overflow. */
+#panel-website .rft-cms-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#panel-website .rft-cms-meta-grid label,#panel-website .rft-editor-grid label{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;font-weight:650;font-size:.9rem}
+#panel-website .rft-cms-meta-grid .form-input,#panel-website .rft-editor-grid .form-input{display:block;width:100%;min-width:0;box-sizing:border-box;min-height:48px;border-radius:12px;padding:12px 13px;font-size:16px;line-height:1.4}
+#panel-website .rft-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#panel-website .rft-editor-grid .rft-editor-wide{grid-column:1/-1}
+#panel-website .req-section-card{border-radius:18px}
+#panel-website .req-section-card>h3{letter-spacing:-.015em}
 </style>
 </head>
 <body>
@@ -4720,7 +4728,7 @@ function updateOverviewWidgets(stats) {
           <h3>Shared website content</h3>
           <p style="color:var(--gray)">Create and edit pages, homepage sections, services, products, SEO and announcements. Drafts remain private until published.</p>
           <div id="rftCmsStatus" role="status" aria-live="polite" style="margin:10px 0;color:var(--muted)">Sign in with an authorized administrator account.</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+          <div class="rft-cms-meta-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
             <label>Content key<input id="rftCmsKey" class="form-input" maxlength="120" placeholder="homepage.hero"></label>
             <label>Type<select id="rftCmsType" class="form-input"><option value="page">Page</option><option value="section">Homepage section</option><option value="service">Service</option><option value="product">Product</option><option value="seo">SEO</option><option value="announcement">Announcement</option></select></label>
             <label>Locale<input id="rftCmsLocale" class="form-input" maxlength="12" value="en"></label>
