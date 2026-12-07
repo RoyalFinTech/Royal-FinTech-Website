@@ -83,6 +83,19 @@ check('browser request actions match the live server-side request handlers', () 
   assert.doesNotMatch(apiClient, /SERVICE_ROLE_KEY|service_role/i);
 });
 
+check('media library can prepare a protected public Showcase draft with a clear page destination', () => {
+  assert.match(html, /Public page destination/);
+  assert.match(html, /Homepage Showcase \+ Showcase menu/);
+  assert.match(html, /Make public & add to page/);
+  assert.match(html, /This file is private\. Make it publicly accessible/);
+  assert.match(html, /return assets;/);
+  assert.match(cmsAdmin, /window\.rftCmsAttachMedia=async function/);
+  assert.match(cmsAdmin, /RFCMS\.save\(\{content_key:key,content_type:"section"/);
+  assert.match(cmsAdmin, /showcase\.\+base/);
+  assert.match(cmsPublic, /\^showcase\\\./);
+  assert.match(cmsPublic, /navShowcaseLink/);
+});
+
 check('public CMS hydration is wired without replacing the existing website when CMS is empty', () => {
   assert.match(html, /<script src="supabase\/cms-public\.js"><\/script>/);
   assert.match(html, /window\._RFT_CMS_PRODUCTS \|\| window\._RFT_DEFAULT_PRODUCTS/);
