@@ -4,6 +4,13 @@ import { resolve } from 'node:path';
 
 const htmlPath = resolve(process.cwd(), 'royal_fintech_website.html');
 const html = readFileSync(htmlPath, 'utf8');
+const apiClient = readFileSync(resolve(process.cwd(), 'supabase/app-requests-client.js'), 'utf8');
+const pushWorker = readFileSync(resolve(process.cwd(), 'royal-fintech-push-sw.js'), 'utf8');
+const cmsPublic = readFileSync(resolve(process.cwd(), 'supabase/cms-public.js'), 'utf8');
+const cmsAdmin = readFileSync(resolve(process.cwd(), 'supabase/cms-admin.js'), 'utf8');
+const requestBackend = readFileSync(resolve(process.cwd(), 'supabase/functions/app-requests/index.ts'), 'utf8');
+const pushBackend = readFileSync(resolve(process.cwd(), 'supabase/functions/admin-push/index.ts'), 'utf8');
+const mediaMigration = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261207093500_expand_public_media_and_video_support.sql'), 'utf8');
 const passed = [];
 function check(name, fn) {
   fn();
@@ -19,6 +26,24 @@ check('primary HTML is present and non-empty', () => {
   assert.match(html, /<\/html>\s*$/i);
 });
 
+check('admin dashboard uses live Supabase data and a compact mobile header', () => {
+  assert.match(html, /id="rftAdminTopbar"/);
+  assert.match(html, /id="rftAdminMenuToggle"/);
+  assert.match(html, /class="adm-sidebar-footer"/);
+  assert.match(html, /@media\(max-width:768px\)[\s\S]{0,800}#rftAdminTopbar \.rft-admin-desktop-action[^}]*display:none/);
+  assert.match(html, /id="rftLiveStatsGrid"/);
+  assert.match(html, /function updateOverviewWidgets\(stats\)/);
+  assert.match(html, /window\.RFT_DASHBOARD_STATS/);
+  assert.match(html, /RFAppRequests\.stats\(token\)/);
+  assert.match(html, /RFAppRequests\.submitContact/);
+  assert.match(html, /RFAppRequests\.submit\(/);
+  const adminStart = html.indexOf('id="adminDash"');
+  assert.ok(adminStart >= 0, 'Admin dashboard root missing');
+  const admin = html.slice(adminStart);
+  assert.doesNotMatch(admin, /data-count="12450"|data-count="89"|\$48K|\$8\.2K|12,450|99\.9% uptime|Lamin J\.|Fatou D\./,
+    'Known fabricated dashboard figures or sample customer rows remain');
+});
+
 check('all inline JavaScript compiles', () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map((match, index) => ({ source: match[1], index: index + 1 }))
@@ -30,6 +55,77 @@ check('all inline JavaScript compiles', () => {
       `Inline script #${script.index} failed syntax compilation`
     );
   }
+});
+
+check('Supabase browser helper registers the root-hosted push worker at the GitHub Pages project scope', () => {
+  assert.match(apiClient, /serviceWorkerPath:\s*\(window\.location\.hostname === "royalfintech\.github\.io" \? "\/Royal-FinTech-Website\/" : "\/"\) \+ "royal-fintech-push-sw\.js"/);
+  assert.match(apiClient, /serviceWorkerScope:\s*window\.location\.hostname === "royalfintech\.github\.io" \? "\/Royal-FinTech-Website\/" : "\/"/);
+  assert.match(apiClient, /serviceWorkerPath:[\s\S]*?royal-fintech-push-sw\.js/);
+  assert.match(apiClient, /serviceWorkerScope:[\s\S]*?\//);
+  assert.match(apiClient, /navigator\.serviceWorker\.register\(CONFIG\.serviceWorkerPath,\s*\{\s*scope:\s*CONFIG\.serviceWorkerScope\s*\}\)/);
+  assert.match(pushWorker, /self\.addEventListener\("push"/);
+  assert.match(pushWorker, /self\.addEventListener\("notificationclick"/);
+  assert.doesNotMatch(apiClient, /SERVICE_ROLE_KEY|service_role/i, 'Service-role credentials must never appear in browser code');
+});
+
+check('browser request actions match the live server-side request handlers', () => {
+  const actions = [...apiClient.matchAll(/endpoint\(CONFIG\.requestFunction, ["']action=([a-z_]+)["']/g)].map((match) => match[1]);
+  assert.ok(actions.length >= 20, `Expected the full request API surface, found ${actions.length}`);
+  for (const action of actions) {
+    assert.ok(requestBackend.includes(`action === "${action}"`), `Browser action has no server handler: ${action}`);
+  }
+  assert.match(requestBackend, /app_metadata/);
+  assert.match(requestBackend, /roles\.includes\("admin"\)/);
+  assert.match(requestBackend, /from\("admin_notifications"\)\.insert/);
+  assert.match(requestBackend, /from\("app_request_events"\)\.insert/);
+  assert.match(pushBackend, /VAPID_PUBLIC_KEY/);
+  assert.match(pushBackend, /VAPID_PRIVATE_KEY/);
+  assert.doesNotMatch(apiClient, /SERVICE_ROLE_KEY|service_role/i);
+});
+
+check('media library can prepare a protected public Showcase draft with a clear page destination', () => {
+  assert.match(html, /Public page destination/);
+  assert.match(html, /Homepage Showcase \+ Showcase menu/);
+  assert.match(html, /Make public & add to page/);
+  assert.match(html, /This file is private\. Make it publicly accessible/);
+  assert.match(html, /return assets;/);
+  assert.match(cmsAdmin, /window\.rftCmsAttachMedia=async function/);
+  assert.match(cmsAdmin, /RFCMS\.save\(\{content_key:key,content_type:"section"/);
+  assert.match(cmsAdmin, /var key="showcase\."\+base/);
+  assert.match(cmsPublic, /\^showcase\\\./);
+  assert.match(cmsPublic, /navShowcaseLink/);
+});
+
+check('public CMS hydration is wired without replacing the existing website when CMS is empty', () => {
+  assert.match(html, /<script src="supabase\/cms-public\.js"><\/script>/);
+  assert.match(html, /window\._RFT_CMS_PRODUCTS \|\| window\._RFT_DEFAULT_PRODUCTS/);
+  assert.match(cmsPublic, /RFCMS\.publicContent/);
+  assert.match(cmsPublic, /RFCMS\.publicSettings/);
+  assert.match(cmsPublic, /content_type==="service"/);
+  assert.match(cmsPublic, /content_type==="product"/);
+  assert.match(cmsPublic, /company\.profile/);
+  assert.match(cmsPublic, /Hello Royal FinTech Team[\s\S]*request an app or website/, "Company profile hydration must preserve the prefilled WhatsApp request message");
+  assert.match(cmsPublic, /if\(!items\.length\)\{bar\.classList\.remove\("active"\);inner\.replaceChildren\(\);return;\}/, "Unpublished announcements must disappear on the next public refresh");
+  assert.match(cmsPublic, /site\.seo|homepage\.seo/);
+  assert.match(cmsPublic, /keeping existing website content/);
+  assert.match(cmsPublic, /setInterval\(hydrate,60000\)/, "Public announcements should refresh while visitors stay on the page");
+  assert.match(html, /__rftAdminNotificationPoll[\s\S]{0,700}30000/, "Admin inbox should refresh while the dashboard is open");
+  assert.match(cmsAdmin, /Unpublish/);
+  assert.match(cmsAdmin, /Archive/);
+  assert.match(cmsAdmin, /Publication history/);
+});
+
+check('Marketing Center uses shared CMS campaign drafts and scheduled public announcements', () => {
+  assert.match(html, /id="rftCampaignKey"/);
+  assert.match(html, /id="rftCampaignStart"/);
+  assert.match(html, /id="rftCampaignEnd"/);
+  assert.match(html, /rftMarketingCampaignSave\(\)/);
+  assert.match(cmsAdmin, /content_type:"announcement"/);
+  assert.match(cmsAdmin, /RFCMS\.publish/);
+  assert.match(cmsAdmin, /RFCMS\.unpublish/);
+  assert.match(cmsPublic, /c\.start_at/);
+  assert.match(cmsPublic, /c\.end_at/);
+  assert.match(cmsPublic, /bar\.classList\.add\("active"\)/);
 });
 
 check('official logo source and primary branding references exist', () => {
@@ -100,8 +196,8 @@ check('footer has one visible TikTok icon and no duplicate Contact-page TikTok c
 check('footer wordmark, contact links and readable contrast are explicitly styled', () => {
   assert.match(html, /footer \.foot-wordmark-main strong\{color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important/);
   assert.match(html, /footer \.foot-wordmark-main\{[^}]*color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important/);
-  assert.match(html, /href="tel:\+2204071510"/);
-  assert.match(html, /href="https:\/\/wa\.me\/2204071510"/);
+  assert.match(html, /href="tel:\+220874071510"/);
+  assert.match(html, /href="https:\/\/wa\.me\/220874071510(?:\?text=[^"]*)?"/);
   assert.match(html, /href="mailto:royalfintechcompany@gmail\.com"/);
 });
 
@@ -135,6 +231,41 @@ check('photo placements and mobile layout safeguards exist', () => {
   assert.match(html, /class="rf-contact-banner"/);
   assert.match(html, /overflow-x:clip/);
   assert.match(html, /@media\(max-width:640px\)/);
+});
+
+check('Website Content Studio offers simple fields and keeps advanced JSON optional', () => {
+  assert.match(html, /rftCmsVisualHeading/);
+  assert.match(html, /rftCmsVisualDescription/);
+  assert.match(html, /rftCmsVisualImageUrl/);
+  assert.match(html, /rftCmsVisualVideoUrl/);
+  assert.match(html, /Advanced content settings/);
+  assert.match(cmsAdmin, /window\.rftCmsAttachMedia/);
+  assert.match(cmsAdmin, /window\.rftCmsPreview/);
+});
+
+check('public showcase only appears when approved published showcase content exists', () => {
+  assert.match(html, /id="rftPublicShowcaseGrid"/);
+  assert.match(html, /id="navShowcaseLink" style="display:none"/);
+  assert.match(cmsPublic, /function applyShowcase\(items\)/);
+  assert.match(cmsPublic, /item\.content_type==="section"&&\/\^showcase\\\.\//);
+  assert.match(cmsPublic, /video\.controls=true/);
+  assert.match(cmsPublic, /image\.loading="lazy"/);
+});
+
+check('media library supports private/public images and short presentation videos', () => {
+  assert.match(html, /id="rftMediaUploadVisibility"/);
+  assert.match(html, /video\/mp4,video\/webm,video\/ogg/);
+  assert.match(html, /Add to selected page/);
+  assert.match(requestBackend, /royal-public-media/);
+  assert.match(requestBackend, /video\/mp4/);
+  assert.match(requestBackend, /104857600/);
+  assert.match(requestBackend, /destinationBucket: destination/);
+  assert.match(requestBackend, /asset\.bucket_id/);
+  assert.match(apiClient, /tus-js-client@4\.3\.1/);
+  assert.match(apiClient, /chunkSize: 6 \* 1024 \* 1024/);
+  assert.match(mediaMigration, /royal-public-media/);
+  assert.match(mediaMigration, /video\/webm/);
+  assert.match(mediaMigration, /file_size <= 104857600/);
 });
 
 console.log(`Royal FinTech front-end smoke test passed: ${passed.length} checks.\n- ${passed.join('\n- ')}`);
