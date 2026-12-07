@@ -3285,6 +3285,27 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 /* Keep the Contact Us action readable on the photo background at every width. */
 .hero-btns .btn-ghost{background:linear-gradient(120deg,rgba(37,99,235,.96),rgba(0,180,220,.94))!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1.5px solid rgba(191,230,255,.8)!important;box-shadow:0 8px 24px rgba(0,120,210,.25)!important;text-shadow:0 1px 2px rgba(0,0,0,.22)!important}
 .hero-btns .btn-ghost:hover{background:linear-gradient(120deg,#1d4ed8,#0891b2)!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* Royal FinTech Content Studio — accessible, phone-first editor and public showcase */
+.rft-cms-editor-heading{display:flex;align-items:center;gap:13px;padding:15px;border-radius:16px;background:linear-gradient(120deg,rgba(37,99,235,.10),rgba(6,182,212,.10));border:1px solid var(--gborder);margin:14px 0}
+.rft-cms-editor-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--glass);font-size:1.5rem;flex:none}
+.rft-cms-editor-heading strong,.rft-cms-editor-heading small{display:block}.rft-cms-editor-heading small{color:var(--muted);margin-top:3px;line-height:1.45}
+.rft-cms-visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
+.rft-cms-visual-grid label{display:flex;flex-direction:column;gap:7px;min-width:0;font-weight:650;font-size:.9rem}
+.rft-cms-visual-grid .form-input{width:100%;min-width:0;box-sizing:border-box;min-height:48px;border-radius:12px;padding:12px 13px;font-size:16px;line-height:1.4}
+.rft-cms-visual-grid textarea.form-input{min-height:100px;resize:vertical}
+.rft-cms-preview{display:flex;gap:12px;align-items:center;margin-top:14px;padding:14px;border:1px dashed var(--gborder);border-radius:14px;background:var(--bg2)}
+.rft-cms-preview>span{font-size:1.6rem}.rft-cms-preview strong,.rft-cms-preview small{display:block}.rft-cms-preview small{color:var(--muted);margin-top:3px;line-height:1.45}
+.rft-cms-advanced{margin-top:14px;border:1px solid var(--gborder);border-radius:12px;padding:12px}.rft-cms-advanced summary{cursor:pointer;font-weight:650}.rft-cms-advanced label{display:block;margin-top:12px}.rft-cms-advanced textarea{margin-top:7px;min-height:150px}
+.rft-cms-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.rft-cms-actions .btn{min-height:46px}
+.rft-cms-note{font-size:.82rem;line-height:1.5;color:var(--muted);margin-top:12px}
+.rft-public-showcase{padding:64px 0;background:var(--bg2)}
+.rft-public-showcase-grid{width:min(1160px,calc(100% - 36px));margin:28px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px}
+.rft-showcase-card{overflow:hidden;border:1px solid var(--gborder);border-radius:20px;background:var(--glass);box-shadow:0 12px 34px rgba(0,0,0,.10)}
+.rft-showcase-media{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#08152d}
+.rft-showcase-copy{padding:18px}.rft-showcase-copy h3{margin:0 0 8px;font-size:1.12rem}.rft-showcase-copy p{margin:0;color:var(--muted);line-height:1.65}
+.rft-showcase-copy a{display:inline-flex;margin-top:13px;padding:10px 15px;border-radius:999px;background:linear-gradient(120deg,#2563eb,#06b6d4);color:#fff;text-decoration:none;font-weight:700}
+@media(max-width:640px){.rft-cms-visual-grid{grid-template-columns:minmax(0,1fr)}.rft-cms-actions{display:grid;grid-template-columns:1fr}.rft-cms-actions .btn{width:100%;justify-content:center}.rft-public-showcase{padding:46px 0}.rft-public-showcase-grid{width:calc(100% - 28px);gap:14px}}
 </style>
 </head>
 <body>
@@ -3359,6 +3380,7 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
     <li><a href="#services" onclick="event.preventDefault();gotoSection('services')">Services</a></li>
     <li><a href="#why" onclick="event.preventDefault();gotoSection('why')">Solutions</a></li>
     <li><a href="#products" onclick="event.preventDefault();gotoSection('products')">Our Apps</a></li>
+    <li id="navShowcaseLink" style="display:none"><a href="#showcase" onclick="event.preventDefault();gotoSection('showcase')">Showcase</a></li>
     <li><a href="#pricing" onclick="event.preventDefault();gotoSection('pricing')">Pricing</a></li>
     <li><a href="#testimonials" onclick="event.preventDefault();gotoSection('testimonials')">Testimonials</a></li>
     <li><a href="#location" onclick="event.preventDefault();gotoSection('location')">Location</a></li>
@@ -3648,6 +3670,16 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
   <div class="prod-grid-v2" id="publicProductGrid">
     <!-- Products rendered by JS from DB -->
   </div>
+</section>
+
+<!-- PUBLIC MEDIA SHOWCASE — populated only with approved published CMS items -->
+<section id="showcase" class="rft-public-showcase" style="display:none">
+  <div class="center">
+    <div class="tag rev">Royal FinTech in action</div>
+    <h2 class="section-title rev">Our <span class="hi">Showcase</span></h2>
+    <p class="section-desc rev">Explore our products, creative work and short presentation videos.</p>
+  </div>
+  <div id="rftPublicShowcaseGrid" class="rft-public-showcase-grid" aria-live="polite"></div>
 </section>
 
 <!-- PRODUCT DETAIL MODAL -->
@@ -4688,9 +4720,21 @@ function updateOverviewWidgets(stats) {
             <label>Title<input id="rftCmsTitle" class="form-input" maxlength="240"></label>
             <label>Slug<input id="rftCmsSlug" class="form-input" maxlength="180"></label>
           </div>
-          <label style="display:block;margin-top:10px">Content JSON<textarea id="rftCmsJson" class="form-input" rows="8" style="width:100%;font-family:monospace">{}</textarea></label>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-primary" type="button" onclick="rftCmsSave()">Save draft</button><button class="btn btn-outline" id="rftCmsPublishBtn" type="button" onclick="rftCmsPublish()" disabled>Publish selected draft</button><button class="btn btn-outline" type="button" onclick="rftCmsNew()">New content</button><button class="btn btn-outline" type="button" onclick="rftCmsRefresh()">Refresh</button></div>
-          <p style="color:var(--muted);font-size:.82rem;margin-top:10px">Published content updates the public website. Your existing website remains visible when no published CMS content is available.</p>
+          <div class="rft-cms-editor-heading"><span class="rft-cms-editor-icon">✍️</span><div><strong>Build your public content</strong><small>Write it once, preview it, then publish when you're happy.</small></div></div>
+          <div class="rft-cms-visual-grid">
+            <label>✨ Main heading<input id="rftCmsVisualHeading" class="form-input" maxlength="240" placeholder="A clear heading customers will see"></label>
+            <label>📝 Short description<textarea id="rftCmsVisualDescription" class="form-input" rows="3" maxlength="1200" placeholder="Explain the service, product or announcement in simple language"></textarea></label>
+            <label>🎨 Icon or emoji<input id="rftCmsVisualIcon" class="form-input" maxlength="12" placeholder="🚀"></label>
+            <label>🖼️ Image address<input id="rftCmsVisualImageUrl" class="form-input" type="url" inputmode="url" placeholder="Choose a public image from Media Manager"></label>
+            <label>♿ Image description<input id="rftCmsVisualAlt" class="form-input" maxlength="300" placeholder="Describe the image for visitors"></label>
+            <label>🎬 Presentation video address<input id="rftCmsVisualVideoUrl" class="form-input" type="url" inputmode="url" placeholder="Choose a public video from Media Manager"></label>
+            <label>🔘 Button text<input id="rftCmsVisualButtonLabel" class="form-input" maxlength="60" placeholder="e.g. Learn more"></label>
+            <label>🔗 Button destination<input id="rftCmsVisualButtonUrl" class="form-input" type="url" inputmode="url" placeholder="https://..."></label>
+          </div>
+          <div class="rft-cms-preview" id="rftCmsVisualPreview"><span>✨</span><div><strong>Your content preview</strong><small>Your image, video and wording will appear here as you prepare the draft.</small></div></div>
+          <details class="rft-cms-advanced"><summary>⚙️ Advanced content settings (optional)</summary><label>Advanced content data<textarea id="rftCmsJson" class="form-input" rows="7" style="width:100%;font-family:monospace">{}</textarea></label><small>For advanced layouts only. Normal editing can be done with the fields above.</small></details>
+          <div class="rft-cms-actions"><button class="btn btn-primary" type="button" onclick="rftCmsSave()">💾 Save draft</button><button class="btn btn-outline" id="rftCmsPublishBtn" type="button" onclick="rftCmsPublish()" disabled>🚀 Publish selected draft</button><button class="btn btn-outline" type="button" onclick="rftCmsNew()">＋ New content</button><button class="btn btn-outline" type="button" onclick="rftCmsRefresh()">↻ Refresh</button></div>
+          <p class="rft-cms-note">Your existing website stays visible until you publish new content. Only published content appears to visitors.</p>
         </div>
         <div class="req-section-card" style="padding:20px;margin-bottom:14px"><h3>Saved content</h3><div id="rftCmsList" style="display:grid;gap:8px">Loading CMS records…</div></div>
         <div class="req-section-card" style="padding:20px">
