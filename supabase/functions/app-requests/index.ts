@@ -246,23 +246,29 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await sb.from("media_assets").select("*").order("created_at", { ascending: false }).limit(300);
       if (error) return reply({ error: "Could not load the media library." }, 500);
       const rows = await Promise.all((data ?? []).map(async (asset) => {
-        const signed = await sb.storage.from("royal-media").createSignedUrl(asset.object_path, 900);
-        return { ...asset, signed_url: signed.error ? null : signed.data?.signedUrl ?? null };
+        if (asset.visibility === "public" && asset.bucket_id === "royal-public-media") {
+          const { data: publicData } = sb.storage.from("royal-public-media").getPublicUrl(asset.object_path);
+          return { ...asset, public_url: publicData.publicUrl, signed_url: null };
+        }
+        const signed = await sb.storage.from(asset.bucket_id || "royal-media").createSignedUrl(asset.object_path, 900);
+        return { ...asset, public_url: null, signed_url: signed.error ? null : signed.data?.signedUrl ?? null };
       }));
-      return reply({ data: rows, bucket: "royal-media" });
+      return reply({ data: rows, bucket: "royal-media", public_bucket: "royal-public-media" });
     }
     if (req.method === "POST" && action === "media_upload_url") {
       const body = await req.json();
       const fileName = cleanText(body.file_name, 255).replace(/[\\/\\\\]/g, "_");
       const mime = cleanText(body.mime_type, 100).toLowerCase();
       const size = Number(body.file_size);
-      const allowed = ["image/jpeg","image/png","image/webp","image/gif","image/svg+xml","application/pdf"];
-      if (!fileName || !allowed.includes(mime) || !Number.isFinite(size) || size < 1 || size > 20971520) return reply({ error: "Choose a supported file up to 20 MB." }, 422);
+      const visibility = body.visibility === "public" ? "public" : "private";
+      const bucket = visibility === "public" ? "royal-public-media" : "royal-media";
+      const allowed = ["image/jpeg","image/png","image/webp","image/gif","image/svg+xml","application/pdf","video/mp4","video/webm","video/ogg"];
+      if (!fileName || !allowed.includes(mime) || !Number.isFinite(size) || size < 1 || size > 104857600 || (mime === "application/pdf" && visibility === "public")) return reply({ error: "Choose an image, short video or private PDF up to 100 MB. PDFs must remain private." }, 422);
       const safeName = fileName.normalize("NFKC").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-150) || "upload";
       const path = admin.id + "/" + crypto.randomUUID() + "-" + safeName;
-      const { data, error } = await sb.storage.from("royal-media").createSignedUploadUrl(path);
+      const { data, error } = await sb.storage.from(bucket).createSignedUploadUrl(path);
       if (error || !data?.token) { console.error("Media upload URL failed", error?.message); return reply({ error: "Could not authorize this upload." }, 503); }
-      return reply({ path, token: data.token, bucket: "royal-media" }, 201);
+      return reply({ path, token: data.token, bucket, visibility }, 201);
     }
     if (req.method === "POST" && action === "media_register") {
       const body = await req.json();
@@ -272,17 +278,22 @@ Deno.serve(async (req: Request) => {
       const size = Number(body.file_size);
       const category = cleanText(body.category, 30) || "general";
       const alt = cleanText(body.alt_text, 500);
-      const allowed = ["image/jpeg","image/png","image/webp","image/gif","image/svg+xml","application/pdf"];
-      if (!path.startsWith(admin.id + "/") || path.includes("..") || !fileName || !allowed.includes(mime) || !Number.isFinite(size) || size < 1 || size > 20971520 || !["general","brand","website","product","marketing","document"].includes(category)) return reply({ error: "Media metadata is invalid." }, 422);
-      const signed = await sb.storage.from("royal-media").createSignedUrl(path, 60);
+      const visibility = body.visibility === "public" ? "public" : "private";
+      const bucket = visibility === "public" ? "royal-public-media" : "royal-media";
+      const allowed = ["image/jpeg","image/png","image/webp","image/gif","image/svg+xml","application/pdf","video/mp4","video/webm","video/ogg"];
+      if (!path.startsWith(admin.id + "/") || path.includes("..") || !fileName || !allowed.includes(mime) || !Number.isFinite(size) || size < 1 || size > 104857600 || (mime === "application/pdf" && visibility === "public") || !["general","brand","website","product","marketing","document"].includes(category)) return reply({ error: "Media metadata is invalid." }, 422);
+      const signed = await sb.storage.from(bucket).createSignedUrl(path, 60);
       if (signed.error) return reply({ error: "Uploaded object was not found; metadata was not saved." }, 422);
-      const { data, error } = await sb.from("media_assets").insert({ bucket_id: "royal-media", object_path: path, file_name: fileName, mime_type: mime, file_size: size, category, alt_text: alt, visibility: "private", uploaded_by: admin.id }).select("*").single();
-      if (error) { await sb.storage.from("royal-media").remove([path]); console.error("Media metadata insert failed", error.message); return reply({ error: "Upload completed but its library record could not be saved." }, 500); }
+      const { data, error } = await sb.from("media_assets").insert({ bucket_id: bucket, object_path: path, file_name: fileName, mime_type: mime, file_size: size, category, alt_text: alt, visibility, uploaded_by: admin.id }).select("*").single();
+      if (error) { await sb.storage.from(bucket).remove([path]); console.error("Media metadata insert failed", error.message); return reply({ error: "Upload completed but its library record could not be saved." }, 500); }
       return reply({ data }, 201);
     }
     if (req.method === "PATCH" && action === "media_update") {
       const body = await req.json();
       const id = cleanText(body.id, 80);
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "A valid media asset is required." }, 422);
+      const { data: asset, error: lookupError } = await sb.from("media_assets").select("id,bucket_id,object_path,visibility").eq("id", id).single();
+      if (lookupError || !asset) return reply({ error: "Media asset was not found." }, 404);
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (typeof body.alt_text === "string") patch.alt_text = cleanText(body.alt_text, 500);
       if (typeof body.category === "string") {
@@ -290,7 +301,20 @@ Deno.serve(async (req: Request) => {
         if (!["general","brand","website","product","marketing","document"].includes(category)) return reply({ error: "Invalid media category." }, 422);
         patch.category = category;
       }
-      if (!/^[0-9a-f-]{36}$/i.test(id) || Object.keys(patch).length === 1) return reply({ error: "A valid media asset and update are required." }, 422);
+      if (body.visibility === "public" || body.visibility === "private") {
+        const destination = body.visibility === "public" ? "royal-public-media" : "royal-media";
+        const source = asset.bucket_id || "royal-media";
+        if (destination !== source) {
+          if (destination === "royal-public-media" && asset.mime_type === "application/pdf") return reply({ error: "PDF documents cannot be published to the public website." }, 422);
+          const { error: copyError } = await sb.storage.from(source).copy(asset.object_path, asset.object_path, { destinationBucket: destination });
+          if (copyError) { console.error("Media visibility copy failed", copyError.message); return reply({ error: "The file could not be moved to the selected visibility. Your original upload is unchanged." }, 500); }
+          const { error: removeError } = await sb.storage.from(source).remove([asset.object_path]);
+          if (removeError) console.warn("Old media copy could not be cleaned up", removeError.message);
+          patch.bucket_id = destination;
+          patch.visibility = body.visibility;
+        }
+      }
+      if (Object.keys(patch).length === 1) return reply({ error: "Choose a media detail to update." }, 422);
       const { data, error } = await sb.from("media_assets").update(patch).eq("id", id).select("*").single();
       if (error) return reply({ error: "Could not update media metadata." }, 500);
       return reply({ data });
@@ -299,9 +323,9 @@ Deno.serve(async (req: Request) => {
       const body = await req.json();
       const id = cleanText(body.id, 80);
       if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "A valid media asset ID is required." }, 422);
-      const { data: asset, error: lookupError } = await sb.from("media_assets").select("id,object_path").eq("id", id).single();
+      const { data: asset, error: lookupError } = await sb.from("media_assets").select("id,object_path,bucket_id").eq("id", id).single();
       if (lookupError || !asset) return reply({ error: "Media asset was not found." }, 404);
-      const { error: removeError } = await sb.storage.from("royal-media").remove([asset.object_path]);
+      const { error: removeError } = await sb.storage.from(asset.bucket_id || "royal-media").remove([asset.object_path]);
       if (removeError) return reply({ error: "Storage could not delete this file." }, 500);
       const { error } = await sb.from("media_assets").delete().eq("id", id);
       if (error) return reply({ error: "File deleted from storage but its metadata could not be removed." }, 500);
