@@ -127,9 +127,45 @@
       method: "POST", headers: headers(accessToken), body: JSON.stringify({ file_name, mime_type, file_size, visibility })
     }));
   }
-  async function uploadMediaObject({ accessToken, path, token, file, bucket } = {}) {
+  let tusLoader;
+  function loadTusClient() {
+    if (window.tus && window.tus.Upload) return Promise.resolve(window.tus);
+    if (tusLoader) return tusLoader;
+    tusLoader = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js";
+      script.async = true;
+      script.onload = () => window.tus && window.tus.Upload ? resolve(window.tus) : reject(new Error("The large-file uploader did not initialise."));
+      script.onerror = () => reject(new Error("Could not load the resumable video uploader. Check your internet connection and retry."));
+      document.head.appendChild(script);
+    });
+    return tusLoader;
+  }
+  async function uploadMediaObject({ accessToken, path, token, file, bucket, onProgress } = {}) {
     if (!accessToken || !path || !token || !file) throw new Error("A signed upload and file are required.");
     const storageBucket = bucket === "royal-public-media" ? "royal-public-media" : "royal-media";
+    if (file.size > 6 * 1024 * 1024) {
+      const tus = await loadTusClient();
+      const projectId = new URL(CONFIG.url).hostname.split(".")[0];
+      return new Promise((resolve, reject) => {
+        const upload = new tus.Upload(file, {
+          endpoint: "https://" + projectId + ".storage.supabase.co/storage/v1/upload/resumable",
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          headers: { authorization: "Bearer " + accessToken, apikey: CONFIG.publishableKey, "x-signature": token, "x-upsert": "false" },
+          uploadDataDuringCreation: true,
+          removeFingerprintOnSuccess: true,
+          metadata: { bucketName: storageBucket, objectName: path, contentType: file.type || "application/octet-stream", cacheControl: "3600" },
+          chunkSize: 6 * 1024 * 1024,
+          onError: reject,
+          onProgress: (uploaded, total) => { if (typeof onProgress === "function") onProgress(uploaded, total); },
+          onSuccess: () => resolve({ ok: true, resumable: true })
+        });
+        upload.findPreviousUploads().then(previous => {
+          if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+          upload.start();
+        }).catch(reject);
+      });
+    }
     const url = CONFIG.url + "/storage/v1/object/upload/sign/" + storageBucket + "/" +
       path.split("/").map(encodeURIComponent).join("/") + "?token=" + encodeURIComponent(token);
     const response = await fetch(url, {
