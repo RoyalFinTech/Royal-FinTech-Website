@@ -3291,6 +3291,7 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 .rft-cms-editor-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--glass);font-size:1.5rem;flex:none}
 .rft-cms-editor-heading strong,.rft-cms-editor-heading small{display:block}.rft-cms-editor-heading small{color:var(--muted);margin-top:3px;line-height:1.45}
 .rft-cms-visual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
+.rft-media-upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}.rft-media-upload-grid label{display:flex;flex-direction:column;gap:7px;min-width:0;font-weight:650;font-size:.9rem}.rft-media-upload-grid .form-input{width:100%;min-width:0;box-sizing:border-box;min-height:48px;border-radius:12px;padding:12px 13px;font-size:16px}.rft-media-upload-wide{grid-column:1/-1}
 .rft-cms-visual-grid label{display:flex;flex-direction:column;gap:7px;min-width:0;font-weight:650;font-size:.9rem}
 .rft-cms-visual-grid .form-input{width:100%;min-width:0;box-sizing:border-box;min-height:48px;border-radius:12px;padding:12px 13px;font-size:16px;line-height:1.4}
 .rft-cms-visual-grid textarea.form-input{min-height:100px;resize:vertical}
@@ -3306,7 +3307,7 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 .rft-showcase-media{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#08152d}
 .rft-showcase-copy{padding:18px}.rft-showcase-copy h3{margin:0 0 8px;font-size:1.12rem}.rft-showcase-copy p{margin:0;color:var(--muted);line-height:1.65}
 .rft-showcase-copy a{display:inline-flex;margin-top:13px;padding:10px 15px;border-radius:999px;background:linear-gradient(120deg,#2563eb,#06b6d4);color:#fff;text-decoration:none;font-weight:700}
-@media(max-width:640px){.rft-cms-visual-grid{grid-template-columns:minmax(0,1fr)}.rft-cms-actions{display:grid;grid-template-columns:1fr}.rft-cms-actions .btn{width:100%;justify-content:center}.rft-public-showcase{padding:46px 0}.rft-public-showcase-grid{width:calc(100% - 28px);gap:14px}}
+@media(max-width:640px){.rft-cms-visual-grid,.rft-media-upload-grid{grid-template-columns:minmax(0,1fr)}.rft-media-upload-wide{grid-column:auto}.rft-cms-actions{display:grid;grid-template-columns:1fr}.rft-cms-actions .btn{width:100%;justify-content:center}.rft-public-showcase{padding:46px 0}.rft-public-showcase-grid{width:calc(100% - 28px);gap:14px}}
 </style>
 </head>
 <body>
@@ -4636,11 +4637,16 @@ function updateOverviewWidgets(stats) {
         <div class="panel-title">🖼️ Media Manager</div>
         <div class="req-section-card" style="padding:18px;margin-bottom:14px">
           <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
-            <div><h3 style="margin:0 0 5px">Shared Royal FinTech media library</h3><p style="margin:0;color:var(--gray);font-size:.85rem">Private Supabase Storage · authenticated administrators only · 20 MB per file</p></div>
+            <div><h3 style="margin:0 0 5px">🎨 Shared Royal FinTech media library</h3><p style="margin:0;color:var(--gray);font-size:.85rem">Images, short videos, presentation clips and documents · up to 100 MB per file</p></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" type="button" onclick="window.refreshSupabaseMedia&&window.refreshSupabaseMedia()">↻ Refresh</button><button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('rftMediaUploadInput').click()">＋ Upload files</button></div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center"><label for="rftMediaUploadCategory" style="font-size:.82rem;color:var(--muted)">Save uploads as</label><select id="rftMediaUploadCategory" class="adm-search" aria-label="Upload category"><option value="general">General</option><option value="brand">Brand</option><option value="website">Website</option><option value="product">Product</option><option value="marketing">Marketing</option><option value="document">Document</option></select><input id="rftMediaUploadAlt" class="adm-search" maxlength="500" placeholder="Default image description (optional)" aria-label="Default image description" style="flex:1;min-width:180px"></div>
-          <input id="rftMediaUploadInput" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf" style="display:none" onchange="window.uploadSupabaseMedia&&window.uploadSupabaseMedia(this)">
+          <div class="rft-media-upload-grid">
+            <label>📂 Category<select id="rftMediaUploadCategory" class="form-input" aria-label="Upload category"><option value="website">Website images</option><option value="marketing">Marketing</option><option value="brand">Brand assets</option><option value="product">Products</option><option value="general">General</option><option value="document">Documents</option></select></label>
+            <label>🌍 Who can view this upload?<select id="rftMediaUploadVisibility" class="form-input" aria-label="Upload visibility"><option value="public">Public website — ready to use</option><option value="private">Private — administrators only</option></select></label>
+            <label class="rft-media-upload-wide">✍️ Image description or video caption<input id="rftMediaUploadAlt" class="form-input" maxlength="500" placeholder="e.g. Royal FinTech app presentation"></label>
+          </div>
+          <input id="rftMediaUploadInput" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,application/pdf,video/mp4,video/webm,video/ogg" style="display:none" onchange="window.uploadSupabaseMedia&&window.uploadSupabaseMedia(this)">
+          <p class="rft-cms-note">Choose “Public website” for images or videos you want to place on public pages. Private uploads stay protected.</p>
           <div id="rftMediaUploadStatus" aria-live="polite" style="margin-top:10px;font-size:.84rem;color:var(--muted)"></div>
         </div>
         <div id="rftSupabaseMediaLibrary"><div class="req-section-card" style="padding:20px">Sign in to load shared media from Supabase.</div></div>
