@@ -10,6 +10,7 @@ const cmsPublic = readFileSync(resolve(process.cwd(), 'supabase/cms-public.js'),
 const cmsAdmin = readFileSync(resolve(process.cwd(), 'supabase/cms-admin.js'), 'utf8');
 const requestBackend = readFileSync(resolve(process.cwd(), 'supabase/functions/app-requests/index.ts'), 'utf8');
 const pushBackend = readFileSync(resolve(process.cwd(), 'supabase/functions/admin-push/index.ts'), 'utf8');
+const mediaMigration = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261207093500_expand_public_media_and_video_support.sql'), 'utf8');
 const passed = [];
 function check(name, fn) {
   fn();
@@ -217,6 +218,41 @@ check('photo placements and mobile layout safeguards exist', () => {
   assert.match(html, /class="rf-contact-banner"/);
   assert.match(html, /overflow-x:clip/);
   assert.match(html, /@media\(max-width:640px\)/);
+});
+
+check('Website Content Studio offers simple fields and keeps advanced JSON optional', () => {
+  assert.match(html, /rftCmsVisualHeading/);
+  assert.match(html, /rftCmsVisualDescription/);
+  assert.match(html, /rftCmsVisualImageUrl/);
+  assert.match(html, /rftCmsVisualVideoUrl/);
+  assert.match(html, /Advanced content settings/);
+  assert.match(cmsAdmin, /window\.rftCmsAttachMedia/);
+  assert.match(cmsAdmin, /window\.rftCmsPreview/);
+});
+
+check('public showcase only appears when approved published showcase content exists', () => {
+  assert.match(html, /id="rftPublicShowcaseGrid"/);
+  assert.match(html, /id="navShowcaseLink" style="display:none"/);
+  assert.match(cmsPublic, /function applyShowcase\(items\)/);
+  assert.match(cmsPublic, /item\.content_type==="section"&&\/\^showcase\\\.\//);
+  assert.match(cmsPublic, /video\.controls=true/);
+  assert.match(cmsPublic, /image\.loading="lazy"/);
+});
+
+check('media library supports private/public images and short presentation videos', () => {
+  assert.match(html, /id="rftMediaUploadVisibility"/);
+  assert.match(html, /video\/mp4,video\/webm,video\/ogg/);
+  assert.match(html, /Use in content/);
+  assert.match(requestBackend, /royal-public-media/);
+  assert.match(requestBackend, /video\/mp4/);
+  assert.match(requestBackend, /104857600/);
+  assert.match(requestBackend, /destinationBucket: destination/);
+  assert.match(requestBackend, /asset\.bucket_id/);
+  assert.match(apiClient, /tus-js-client@4\.3\.1/);
+  assert.match(apiClient, /chunkSize: 6 \* 1024 \* 1024/);
+  assert.match(mediaMigration, /royal-public-media/);
+  assert.match(mediaMigration, /video\/webm/);
+  assert.match(mediaMigration, /file_size <= 104857600/);
 });
 
 console.log(`Royal FinTech front-end smoke test passed: ${passed.length} checks.\n- ${passed.join('\n- ')}`);
