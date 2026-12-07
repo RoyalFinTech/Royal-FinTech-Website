@@ -255,7 +255,7 @@ check('public showcase only appears when approved published showcase content exi
 check('media library supports private/public images and short presentation videos', () => {
   assert.match(html, /id="rftMediaUploadVisibility"/);
   assert.match(html, /video\/mp4,video\/webm,video\/ogg/);
-  assert.match(html, /Use in content/);
+  assert.match(html, /Add to selected page/);
   assert.match(requestBackend, /royal-public-media/);
   assert.match(requestBackend, /video\/mp4/);
   assert.match(requestBackend, /104857600/);
