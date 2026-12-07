@@ -9867,7 +9867,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if(visibility==='public'&&file.type==='application/pdf')throw new Error(file.name+': PDF files must stay private.');
         if(status)status.textContent='Uploading '+(i+1)+' of '+files.length+': '+file.name;
         var signed=await window.RFAppRequests.mediaUploadUrl({accessToken:token,file_name:file.name,mime_type:file.type,file_size:file.size,visibility:visibility});
-        await window.RFAppRequests.uploadMediaObject({accessToken:token,path:signed.path,token:signed.token,bucket:signed.bucket,file:file});
+        await window.RFAppRequests.uploadMediaObject({accessToken:token,path:signed.path,token:signed.token,bucket:signed.bucket,file:file,onProgress:function(uploaded,total){if(status)status.textContent='Uploading '+(i+1)+' of '+files.length+': '+file.name+' · '+Math.round(uploaded/total*100)+'%';}});
         await window.RFAppRequests.mediaRegister({accessToken:token,object_path:signed.path,bucket_id:signed.bucket,visibility:visibility,file_name:file.name,mime_type:file.type,file_size:file.size,category:category,alt_text:altText});
         completed++;
       }catch(error){failed++;console.error('[Royal FinTech] Media upload failed:',file.name,error);if(status)status.textContent='Upload issue: '+file.name+' — '+(error.message||'Upload failed.');}
