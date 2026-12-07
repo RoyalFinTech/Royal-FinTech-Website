@@ -73,6 +73,8 @@ check('public CMS hydration is wired without replacing the existing website when
   assert.match(cmsPublic, /content_type==="service"/);
   assert.match(cmsPublic, /content_type==="product"/);
   assert.match(cmsPublic, /company\.profile/);
+  assert.match(cmsPublic, /Hello Royal FinTech Team[\s\S]*request an app or website/, "Company profile hydration must preserve the prefilled WhatsApp request message");
+  assert.match(cmsPublic, /if\(!items\.length\)\{bar\.classList\.remove\("active"\);inner\.replaceChildren\(\);return;\}/, "Unpublished announcements must disappear on the next public refresh");
   assert.match(cmsPublic, /site\.seo|homepage\.seo/);
   assert.match(cmsPublic, /keeping existing website content/);
   assert.match(cmsPublic, /setInterval\(hydrate,60000\)/, "Public announcements should refresh while visitors stay on the page");
