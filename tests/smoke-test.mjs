@@ -91,7 +91,7 @@ check('media library can prepare a protected public Showcase draft with a clear 
   assert.match(html, /return assets;/);
   assert.match(cmsAdmin, /window\.rftCmsAttachMedia=async function/);
   assert.match(cmsAdmin, /RFCMS\.save\(\{content_key:key,content_type:"section"/);
-  assert.match(cmsAdmin, /showcase\.\+base/);
+  assert.match(cmsAdmin, /var key="showcase\."\+base/);
   assert.match(cmsPublic, /\^showcase\\\./);
   assert.match(cmsPublic, /navShowcaseLink/);
 });
