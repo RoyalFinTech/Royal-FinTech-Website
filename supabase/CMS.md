@@ -6,6 +6,9 @@ The shared CMS uses the production Supabase project `lqpfyanfbyafnfmexmuu` and t
 - `supabase/cms-client.js` — browser-safe client using the Supabase publishable key.
 - `supabase/cms-admin.js` — Website Control editor, publish lifecycle and history controls.
 - `supabase/cms-public.js` — public homepage hydration from published records and public company settings.
+- The Website Control panel now includes a phone-first visual content editor; advanced JSON remains optional.
+- The public Showcase section is populated by published `section` records whose content key starts with `showcase.`. Use `image_url`, `image_alt`, `video_url`, `description`, `button_text` and `button_url` fields.
+- Media Manager supports private assets and explicitly public website assets in separate Storage buckets. Public media can be attached to a showcase draft with **Use in content**.
 - `royal_fintech_website.html` loads the CMS client, public hydrator and admin editor after `app-requests-client.js`.
 
 No service-role key is shipped to the browser. The Edge Function validates the bearer token with Supabase Auth and authorizes only trusted `app_metadata.role = admin` or `app_metadata.roles` containing `admin`.
@@ -35,5 +38,6 @@ The API is deliberately server-mediated. CMS tables have RLS enabled, with no di
 - Empty CMS results deliberately leave the existing branded website content and existing product catalogue untouched. CMS content is applied with DOM text APIs rather than injecting administrator JSON as HTML.
 - The Website Control list now exposes Publish, Unpublish, Archive and publication History actions according to record state. Marketing Center has its own campaign library and lifecycle controls.
 - CMS scripts are included in the JavaScript validation workflow and the frontend smoke test checks the public hydration wiring and admin lifecycle controls.
-- Still required: authenticated browser E2E for create/edit/publish/unpublish/archive/settings; actual public browser verification with a real published record; real media upload verification; Render deploy/browser smoke tests; and leaked-password protection configuration before production release.
+- Media library supports JPEG, PNG, WebP, GIF, SVG, private PDF, and MP4/WebM/Ogg presentation videos up to 100 MB. Files larger than 6 MB use resumable TUS uploads. Private items remain in `royal-media`; public website items are copied to `royal-public-media` only when an administrator chooses public visibility.
+- Still required: authenticated browser E2E for create/edit/publish/unpublish/archive/settings; actual public browser verification with a real published record; real media upload verification; Render browser smoke tests; and leaked-password protection configuration before production release.
 - Do not insert placeholder/demo company or content records during testing.
