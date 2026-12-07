@@ -47,7 +47,7 @@ function applyCompany(value){
  var foot=node(".foot-desc");setText(foot,value.tagline);
  var phone=txt(value.phone,""),email=txt(value.email,""),address=txt(value.address,"");
  if(phone)document.querySelectorAll('a[href^="tel:"]').forEach(function(a){a.href="tel:"+phone.replace(/[^+0-9]/g,"");if(a.textContent.indexOf("📞")>=0)a.textContent="📞 "+phone;});
- if(phone){var digits=phone.replace(/\D/g,"");document.querySelectorAll('a[href*="wa.me/"]').forEach(function(a){a.href="https://wa.me/"+digits;});}
+ if(phone){var digits=phone.replace(/\D/g,"");var message=encodeURIComponent("Hello Royal FinTech Team, I’d like to request an app or website. I have an idea I’d love to discuss and would appreciate your guidance on the process, requirements, and next steps. Thank you.");document.querySelectorAll('a[href*="wa.me/"]').forEach(function(a){a.href="https://wa.me/"+digits+"?text="+message;});}
  if(email)document.querySelectorAll('a[href^="mailto:"]').forEach(function(a){a.href="mailto:"+email;if(a.textContent.indexOf("@")>=0)a.textContent="📧 "+email;});
  if(address){var map="https://maps.google.com/?q="+encodeURIComponent(address);document.querySelectorAll('a[href*="maps.google.com"]').forEach(function(a){a.href=map;if(a.textContent.indexOf("📍")>=0)a.textContent="📍 "+address;});}
  var socials=value.socials&&typeof value.socials==="object"?value.socials:{};
@@ -66,7 +66,8 @@ function applySeo(item){
  var ogd=node('meta[property="og:description"]');if(ogd&&description)ogd.content=description;
 }
 function applyAnnouncements(items){
- var bar=node("#tickerBar"),inner=node("#tickerInner");if(!bar||!inner||!items.length)return;
+ var bar=node("#tickerBar"),inner=node("#tickerInner");if(!bar||!inner)return;
+ if(!items.length){bar.classList.remove("active");inner.replaceChildren();return;}
  var now=Date.now(),messages=items.filter(function(item){var c=item.content||{};if(c.placement&&c.placement!=="ticker")return false;if(c.active===false)return false;var start=c.start_at?new Date(c.start_at).getTime():0,end=c.end_at?new Date(c.end_at).getTime():Infinity;return (!start||start<=now)&&(!end||end>=now);}).map(function(item){var c=item.content||{};return txt(c.message||c.text,item.title||"");}).filter(Boolean);
  if(messages.length){inner.replaceChildren();messages.concat(messages).forEach(function(message){var span=document.createElement("span");span.className="ticker-item";span.textContent=message;inner.appendChild(span);});bar.classList.add("active");}
  else{bar.classList.remove("active");inner.replaceChildren();}
