@@ -292,7 +292,7 @@ Deno.serve(async (req: Request) => {
       const body = await req.json();
       const id = cleanText(body.id, 80);
       if (!/^[0-9a-f-]{36}$/i.test(id)) return reply({ error: "A valid media asset is required." }, 422);
-      const { data: asset, error: lookupError } = await sb.from("media_assets").select("id,bucket_id,object_path,visibility").eq("id", id).single();
+      const { data: asset, error: lookupError } = await sb.from("media_assets").select("id,bucket_id,object_path,visibility,mime_type").eq("id", id).single();
       if (lookupError || !asset) return reply({ error: "Media asset was not found." }, 404);
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
       if (typeof body.alt_text === "string") patch.alt_text = cleanText(body.alt_text, 500);
