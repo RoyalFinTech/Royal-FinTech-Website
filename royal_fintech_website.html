@@ -3210,6 +3210,25 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 /* ===== END FINAL RELEASE PATCH ===== */
 
 </style>
+<style id="rft-global-brand-footer">
+/* Consistent clickable Royal FinTech attribution across every platform screen. */
+.foot-logo,.foot-powered-link,.foot-copy-brand,.rft-platform-footer a{ text-decoration:none!important; }
+.foot-logo:focus-visible,.foot-powered-link:focus-visible,.foot-copy-brand:focus-visible,.rft-platform-footer a:focus-visible{outline:3px solid #60a5fa;outline-offset:4px;border-radius:5px}
+.foot-powered-link{display:inline-flex;align-items:center;gap:5px;color:#dbe5f2!important;-webkit-text-fill-color:#dbe5f2!important;font-size:.82rem;font-weight:600;transition:color .2s ease}
+.foot-powered-link strong{color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important}
+.foot-powered-link:hover,.foot-copy-brand:hover{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.foot-copy-brand{color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important;font-weight:700}
+.rft-platform-footer{width:100%;box-sizing:border-box;margin:36px 0 0;padding:18px 22px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(148,163,184,.24);background:#050b18!important;color:#dbe5f2!important;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 24px;text-align:center;font-size:.82rem;line-height:1.6}
+.rft-platform-footer .rft-platform-brand{display:inline-flex;align-items:center;gap:7px;color:#f8fafc!important;font-weight:800;letter-spacing:.015em}
+.rft-platform-footer .rft-platform-brand strong{color:#fbbf24!important}
+.rft-platform-footer .rft-platform-powered{color:#dbe5f2!important;font-weight:600}
+.rft-platform-footer .rft-platform-powered strong{color:#fbbf24!important}
+.rft-platform-footer .rft-platform-copy{color:#94a3b8!important;font-size:.75rem}
+#adminLogin .rft-platform-footer{flex:0 0 100%;align-self:stretch}
+#adminLogin .rft-admin-login-shell{flex:0 0 100%}
+#adminLogin{flex-wrap:wrap;align-content:flex-start}
+@media(max-width:640px){.rft-platform-footer{padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));gap:7px 14px;font-size:.78rem}}
+</style>
 </head>
 <body>
 <!-- LOADER -->
@@ -3751,13 +3770,13 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
 <footer>
   <div class="foot-grid">
     <div>
-      <div class="foot-logo" onclick="gotoSection('hero')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();gotoSection('hero')}" role="link" tabindex="0" aria-label="Royal FinTech Company home">
+      <a href="/" class="foot-logo" aria-label="Royal FinTech Company home">
         <img data-brand-logo="true" alt="Royal FinTech official logo" loading="eager" decoding="async" width="50" height="50" style="aspect-ratio:1/1;background:transparent;object-fit:contain;" >
         <div class="foot-wordmark" aria-label="Royal FinTech Company">
           <span class="foot-wordmark-main"><span class="foot-wordmark-royal">ROYAL</span><strong>FINTECH</strong></span>
           <span class="foot-wordmark-sub">COMPANY</span>
         </div>
-      </div>
+      </a>
       <p class="foot-desc">Innovating Finance. Empowering Africa. Building world-class digital solutions for African businesses and entrepreneurs.</p>
       <div class="foot-clist">
         <a href="tel:+2204071510">📞 +220 4071510</a>
@@ -3817,10 +3836,8 @@ body.light #mainSite #mainNav .nav-brand-company{color:#475569!important;-webkit
     </div>
   </div>
   <div class="foot-bottom">
-    <p class="foot-copy">© 2026 Royal FinTech Company. All Rights Reserved. | Old Yundum, The Gambia</p>
-    <div class="foot-powered" role="note" aria-label="Powered by Royal FinTech">
-      <span class="foot-powered-text">🛡️ Powered by Royal FinTech</span>
-    </div>
+    <p class="foot-copy">© 2026 <a href="/" class="foot-copy-brand" aria-label="Royal FinTech Company home">Royal FinTech Company</a>. All Rights Reserved. | Old Yundum, The Gambia</p>
+    <div class="foot-powered"><a class="foot-powered-link" href="/" aria-label="Powered by Royal FinTech — visit Royal FinTech">🛡️ Powered by <strong>Royal FinTech</strong></a></div>
     <button class="foot-admin" onclick="showPage('adminLogin')" type="button">🛡️ Admin Portal</button>
   </div>
 </footer>
@@ -9595,6 +9612,29 @@ document.addEventListener('DOMContentLoaded', function() {
   if('ResizeObserver' in window){new ResizeObserver(size).observe(canvas.parentElement);}else window.addEventListener('resize',size,{passive:true});
   document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else start();});
   size();if(reduced)draw(0);
+})();
+</script>
+
+
+<script id="rft-global-brand-footer-init">
+(function(){
+  'use strict';
+  var homeUrl='/';
+  function ensurePlatformFooters(){
+    document.querySelectorAll('.page').forEach(function(page){
+      if(!page||page.id==='mainSite'||page.querySelector(':scope > .rft-platform-footer'))return;
+      var footer=document.createElement('footer');
+      footer.className='rft-platform-footer';
+      footer.setAttribute('aria-label','Royal FinTech Company footer');
+      footer.innerHTML='<a class="rft-platform-brand" href="'+homeUrl+'" aria-label="Royal FinTech Company home"><span aria-hidden="true">👑</span><span>Royal <strong>FinTech</strong> Company</span></a>'+
+        '<a class="rft-platform-powered" href="'+homeUrl+'" aria-label="Powered by Royal FinTech — visit Royal FinTech">🛡️ Powered by <strong>Royal FinTech</strong></a>'+
+        '<span class="rft-platform-copy">© '+new Date().getFullYear()+' Royal FinTech Company. All rights reserved.</span>';
+      page.appendChild(footer);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensurePlatformFooters,{once:true});
+  else ensurePlatformFooters();
+  window.addEventListener('pageshow',ensurePlatformFooters);
 })();
 </script>
 
