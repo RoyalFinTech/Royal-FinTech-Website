@@ -137,4 +137,18 @@ check('photo placements and mobile layout safeguards exist', () => {
   assert.match(html, /@media\(max-width:640px\)/);
 });
 
+check('Royal FinTech branding links are clickable across all platform footers', () => {
+  assert.match(html, /<a href="\/" class="foot-logo" aria-label="Royal FinTech Company home">/);
+  assert.match(html, /<a class="foot-powered-link" href="\/" aria-label="Powered by Royal FinTech/);
+  assert.match(html, /class="foot-copy-brand" aria-label="Royal FinTech Company home"/);
+  assert.match(html, /id="rft-global-brand-footer-init"/);
+  for (const pageId of ['requestPage', 'productDetailPage', 'adminLogin', 'adminDash']) {
+    assert.match(html, new RegExp('page\\.id===.mainSite.|page\\.id!==.mainSite.'));
+    assert.ok(html.includes('rft-platform-footer'), `Shared branded footer missing for ${pageId}`);
+  }
+  assert.match(html, /rft-platform-brand/);
+  assert.match(html, /rft-platform-powered/);
+  assert.match(html, /rft-platform-footer a:focus-visible/);
+});
+
 console.log(`Royal FinTech front-end smoke test passed: ${passed.length} checks.\n- ${passed.join('\n- ')}`);
